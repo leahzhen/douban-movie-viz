@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据仪表盘 - 豆瓣电影</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --bg: #F5F7F4; --bg2: #FFFFFF; --border: #E0E0E0;
+            --text: #333333; --text2: #666666; --accent: #7A9E6E;
+            --accent-gold: #E4A11B;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg); color: var(--text); min-height: 100vh;
+        }
+        .navbar { background: #FFFFFF; backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+        .navbar .navbar-brand { color: var(--accent) !important; font-weight: 700; }
+        .navbar .nav-link { color: var(--text2) !important; }
+        .navbar .nav-link:hover, .navbar .nav-link.active { color: var(--accent) !important; }
+        .container { max-width: 1400px; }
+        .page-title {
+            text-align: center; margin: 30px 0 10px;
+            font-size: 2em; font-weight: 700;
+            color: #333333;
+        }
+        .page-sub { text-align: center; color: var(--text2); margin-bottom: 30px; }
+        .chart-card {
+            background: #FFFFFF; border: 1px solid #E0E0E0;
+            border-radius: 16px; padding: 20px; margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .chart-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+        .chart-title {
+            font-size: 1em; font-weight: 600; margin-bottom: 12px;
+            color: #7A9E6E; display: flex; align-items: center; gap: 8px;
+        }
+        .chart-title i { color: var(--accent); }
+        .chart-box { width: 100%; height: 380px; }
+        .chart-box.tall { height: 450px; }
+        .footer { text-align: center; padding: 20px; color: #999999; font-size: 0.85em; border-top: 1px solid var(--border); margin-top: 30px; }
+        /* ========== 响应式适配 ========== */
+        
+        /* 手机端 (< 576px) */
+        @media (max-width: 575.98px) {
+            .page-title { font-size: 1.4em; }
+            .page-sub { font-size: 0.85em; }
+            .chart-card { padding: 12px; margin-bottom: 16px; border-radius: 10px; }
+            .chart-title { font-size: 0.9em; margin-bottom: 8px; }
+            .chart-box { height: 260px !important; }
+            .chart-box.tall { height: 320px !important; }
+            .navbar-brand { font-size: 1.1em; }
+            .navbar .nav-link { font-size: 0.85em; padding: 6px 10px; }
+            footer { font-size: 0.78em; padding: 15px 0; }
+        }
+        
+        /* 平板端 (576px - 991.98px) */
+        @media (min-width: 576px) and (max-width: 991.98px) {
+            .page-title { font-size: 1.8em; }
+            .chart-box { height: 320px !important; }
+            .chart-box.tall { height: 380px !important; }
+        }
+        
+        /* 大屏PC端 (>= 1400px) */
+        @media (min-width: 1400px) {
+            .chart-box { height: 420px; }
+            .chart-box.tall { height: 500px; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="/"><i class="bi bi-film"></i> 豆瓣电影分析</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="/"><i class="bi bi-grid-3x3-gap-fill"></i> 电影列表</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="/dashboard"><i class="bi bi-speedometer2"></i> 数据仪表盘</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/profile"><i class="bi bi-person-circle"></i> 个人中心</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1 class="page-title"><i class="bi bi-bar-chart-line"></i> 电影数据仪表盘</h1>
+        <p class="page-sub">12 维数据可视化，点击图表可跳转筛选</p>
+
+        <div class="row">
+            <!-- 1. 类型分布饼图 -->
+            <div class="col-12 col-md-6 col-lg-6">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="bi bi-pie-chart"></i> 类型分布</div>
+                    <div id="chart-genre-pie" class="chart-box"></div>
+                </div>
+            </div>
+            <!-- 2. 年代分布柱状图 -->
+            <div class="col-12 col-md-6 col-lg-6">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="bi bi-bar-chart"></i> 年代分布（十年区间）</div>
+                    <div id="chart-year-bar" class="chart-box"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- 3. 评分分布直方图 -->
+            <div class="col-12 col-md-6 col-lg-6">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="bi bi-bar-chart-steps"></i> 评分分布</div>
+                    <div id="chart-rating-dist" class="chart-box"></div>
+                </div>
+            </div>
+            <!-- 4. 地区分布饼图 -->
+            <div class="col-12 col-md-6 col-lg-6">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="bi bi-geo-alt"></i> 地区分布 TOP10</div>
+                    <div id="chart-region-pie" class="chart-box"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- 5. 情感 vs 评分散点图 -->
+            <div class="col-12 col-lg-8">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="bi bi-scatter-chart"></i> 情感得分 vs 评分散点图</div>
+                    <div id="chart-scatter" class="chart-box tall"></div>
+                </div>
+            </div>
+            <!-- 6. 词云 -->
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="bi bi-cloud"></i> 关键词词云</div>
+                    <div id="chart-wordcloud" class="chart-box"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- 7. 产量与口碑双轴图 -->
+            <div class="col-12 col-md-6 col-lg-6">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="bi bi-graph-up-arrow"></i> 产量与口碑双轴图</div>
+                    <div id="chart-decade-quality" class="chart-box"></div>
+                </div>
+            </div>
+            <!-- 8. 导演产量TOP10 -->
+            <div class="col-12 col-md-6 col-lg-6">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="bi bi-person-video3"></i> 导演产量 TOP10</div>
+                    <div id="chart-directors" class="chart-box tall"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- 9. 雷达图 -->
+            <div class="col-12 col-md-6 col-lg-6">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="bi bi-diagram-3"></i> 电影多维对比雷达图</div>
+                    <div id="chart-radar" class="chart-box"></div>
+                </div>
+            </div>
+            <!-- 11. 漏斗图 -->
+            <div class="col-12 col-md-6 col-lg-6">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="bi bi-funnel"></i> 用户行为转化漏斗</div>
+                    <div id="chart-funnel" class="chart-box"></div>
+                </div>
+            </div>
+            <!-- 12. 涟漪散点图 -->
+            <div class="col-12 col-md-6 col-lg-6">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="bi bi-bullseye"></i> 情感-评分涟漪散点图</div>
+                    <div id="chart-ripple" class="chart-box tall"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- 10. 桑基图 -->
+            <div class="col-12">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="bi bi-bezier2"></i> 地区-类型-导演桑基图</div>
+                    <div id="chart-sankey" class="chart-box" style="height:650px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">豆瓣电影数据可视化分析 | 基础编程期末作业</div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts-wordcloud@2.1.0/dist/echarts-wordcloud.min.js"></script>
+    <script>
+    const API = '';
+    const MORANDI = ['#8FA68E','#B8A89A','#A8B4C4','#C4B8A8','#A8A8B8','#C9B89E','#9BB5A0','#D4C5B2','#B5C4B1','#6B9B7A','#E4A11B'];
+    const C = {
+        bg: 'transparent', text: '#333333', text2: '#666666', axis: '#666666',
+        colors: MORANDI
+    };
+    function init(id) { return echarts.init(document.getElementById(id)); }
+    function morandiColor(i) { return MORANDI[i % MORANDI.length]; }
+
+    // 点击跳转首页筛选
+    function goFilter(key, val) {
+        window.location.href = '/?search=' + encodeURIComponent(val);
+    }
+
+    // ========== 1. 类型分布饼图 ==========
+    fetch(API + '/api/stats/genres').then(r => r.json()).then(d => {
+        const top = d.data.slice(0, 10);
+        const other = d.data.slice(10).reduce((s, i) => s + i.count, 0);
+        if (other > 0) top.push({ genre: '其他', count: other });
+        init('chart-genre-pie').setOption({
+            backgroundColor: C.bg, color: C.colors,
+            tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+            legend: { type: 'scroll', bottom: 0, textStyle: { color: C.text, fontSize: 11 } },
+            series: [{
+                type: 'pie', radius: ['35%', '65%'], center: ['50%', '45%'],
+                itemStyle: { borderRadius: 8, borderColor: '#FFFFFF', borderWidth: 2 },
+                label: { color: '#333333', formatter: '{b}\n{d}%' },
+                data: top.map(i => ({ value: i.count, name: i.genre }))
+            }]
+        });
+        window.addEventListener('resize', () => init('chart-genre-pie').resize());
+    });
+
+    // ========== 2. 年代分布柱状图 ==========
+    fetch(API + '/api/stats/years').then(r => r.json()).then(d => {
+        init('chart-year-bar').setOption({
+            backgroundColor: C.bg,
+            tooltip: { trigger: 'axis' },
+            xAxis: { type: 'category', data: d.data.map(i => i.decade), axisLabel: { color: C.text2 }, axisLine: { lineStyle: { color: C.axis } } },
+            yAxis: { type: 'value', axisLabel: { color: C.text2 }, splitLine: { lineStyle: { color: 'rgba(0,0,0,0.06)' } } },
+            series: [{
+                type: 'bar', data: d.data.map(i => i.count),
+                itemStyle: { borderRadius: [6, 6, 0, 0], color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#7A9E6E' }, { offset: 1, color: '#9BB5A0' }]) },
+                label: { show: true, position: 'top', color: '#666666', fontSize: 11 }
+            }]
+        });
+    });
+
+    // ========== 3. 评分分布直方图 ==========
+    fetch(API + '/api/stats/rating-distribution').then(r => r.json()).then(d => {
+        init('chart-rating-dist').setOption({
+            backgroundColor: C.bg,
+            tooltip: { trigger: 'axis', formatter: p => p[0].name + '<br/>数量: ' + p[0].value + (d.data[p[0].dataIndex].avg_rating ? '<br/>均分: ' + d.data[p[0].dataIndex].avg_rating : '') },
+            xAxis: { type: 'category', data: d.data.map(i => i.range), axisLabel: { color: C.text2 }, axisLine: { lineStyle: { color: C.axis } } },
+            yAxis: { type: 'value', axisLabel: { color: C.text2 }, splitLine: { lineStyle: { color: 'rgba(0,0,0,0.06)' } } },
+            series: [{
+                type: 'bar', data: d.data.map(i => i.count),
+                itemStyle: { borderRadius: [6, 6, 0, 0], color: p => morandiColor(p.dataIndex) },
+                label: { show: true, position: 'top', color: '#666666' }
+            }]
+        });
+    });
+
+    // ========== 4. 地区分布饼图 ==========
+    fetch(API + '/api/stats/regions').then(r => r.json()).then(d => {
+        const top = d.data.slice(0, 10);
+        init('chart-region-pie').setOption({
+            backgroundColor: C.bg, color: C.colors,
+            tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+            series: [{
+                type: 'pie', radius: '60%', center: ['50%', '50%'],
+                roseType: 'radius',
+                itemStyle: { borderRadius: 6, borderColor: '#FFFFFF', borderWidth: 2 },
+                label: { color: '#333333', formatter: '{b}\n{d}%' },
+                data: top.map(i => ({ value: i.count, name: i.region }))
+            }]
+        });
+    });
+
+    // ========== 5. 情感 vs 评分散点图 ==========
+    fetch(API + '/api/stats/scatter').then(r => r.json()).then(d => {
+        const genres = [...new Set(d.data.flatMap(m => m.genre))].slice(0, 8);
+        init('chart-scatter').setOption({
+            backgroundColor: C.bg, color: C.colors,
+            tooltip: { formatter: p => p.data[3] + '<br/>评分: ' + p.data[1] + '<br/>情感: ' + p.data[0].toFixed(3) },
+            legend: { data: genres, textStyle: { color: C.text, fontSize: 10 }, top: 0 },
+            xAxis: { name: '情感得分', nameTextStyle: { color: C.text2 }, axisLabel: { color: C.text2 }, splitLine: { lineStyle: { color: 'rgba(0,0,0,0.06)' } } },
+            yAxis: { name: '评分', nameTextStyle: { color: C.text2 }, axisLabel: { color: C.text2 }, splitLine: { lineStyle: { color: 'rgba(0,0,0,0.06)' } }, min: 7.5 },
+            series: genres.map((g, gi) => ({
+                name: g, type: 'scatter', symbolSize: 8,
+                data: d.data.filter(m => m.genre.includes(g)).map(m => [m.sentiment, m.rating, m.title])
+            }))
+        });
+    });
+
+    // ========== 6. 词云 ==========
+    fetch(API + '/api/keywords').then(r => r.json()).then(d => {
+        init('chart-wordcloud').setOption({
+            backgroundColor: C.bg,
+            series: [{
+                type: 'wordCloud', shape: 'circle', sizeRange: [12, 50],
+                rotationRange: [-45, 45], gridSize: 10,
+                textStyle: { fontFamily: 'sans-serif', fontWeight: 'bold' },
+                emphasis: { focus: 'self', textStyle: { shadowBlur: 8, shadowColor: 'rgba(122,158,110,0.5)', color: '#7A9E6E' } },
+                data: d.slice(0, 100).map((i, idx) => ({ name: i.name, value: i.value, textStyle: { color: morandiColor(idx) } }))
+            }]
+        });
+    });
+
+    // ========== 7. 产量与口碑双轴图 ==========
+    fetch(API + '/api/stats/decade-quality').then(r => r.json()).then(d => {
+        init('chart-decade-quality').setOption({
+            backgroundColor: C.bg,
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['电影数量', '平均评分'], textStyle: { color: C.text } },
+            xAxis: { type: 'category', data: d.data.map(i => i.decade), axisLabel: { color: C.text2, rotate: 30 } },
+            yAxis: [
+                { type: 'value', name: '数量', nameTextStyle: { color: C.text2 }, axisLabel: { color: C.text2 }, splitLine: { lineStyle: { color: 'rgba(0,0,0,0.06)' } } },
+                { type: 'value', name: '评分', nameTextStyle: { color: C.text2 }, axisLabel: { color: C.text2 }, min: 7.5, max: 10 }
+            ],
+            series: [
+                { name: '电影数量', type: 'bar', data: d.data.map(i => i.count), itemStyle: { borderRadius: [4,4,0,0], color: '#A8B4C4' } },
+                { name: '平均评分', type: 'line', yAxisIndex: 1, data: d.data.map(i => i.avg_rating || null), smooth: true, lineStyle: { color: '#E4A11B', width: 3 }, itemStyle: { color: '#E4A11B' }, symbolSize: 8 }
+            ]
+        });
+    });
+
+    // ========== 8. 导演产量TOP10 ==========
+    fetch(API + '/api/stats/top-directors').then(r => r.json()).then(d => {
+        init('chart-directors').setOption({
+            backgroundColor: C.bg,
+            tooltip: { trigger: 'axis' },
+            xAxis: { type: 'value', axisLabel: { color: C.text2 }, splitLine: { lineStyle: { color: 'rgba(0,0,0,0.06)' } } },
+            yAxis: { type: 'category', data: d.data.map(i => i.name).reverse(), axisLabel: { color: '#666666', fontSize: 12 } },
+            series: [{
+                type: 'bar', data: d.data.map(i => i.count).reverse(),
+                itemStyle: { borderRadius: [0, 4, 4, 0], color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: '#7A9E6E' }, { offset: 1, color: '#9BB5A0' }]) },
+                label: { show: true, position: 'right', color: '#666666' }
+            }]
+        });
+    });
+
+    // ========== 9. 雷达图 ==========
+    fetch(API + '/api/stats/radar-sample').then(r => r.json()).then(d => {
+        const indicators = [
+            { name: '评分', max: 10 }, { name: '情感', max: 10 },
+            { name: '类型数', max: 6 }, { name: '年代指数', max: 10 }
+        ];
+        init('chart-radar').setOption({
+            backgroundColor: C.bg,
+            tooltip: {},
+            legend: { data: d.data.map(i => i.title), textStyle: { color: C.text, fontSize: 10 }, bottom: 0 },
+            radar: { indicator: indicators, radius: '60%', axisName: { color: '#666666' }, splitArea: { areaStyle: { color: ['rgba(0,0,0,0.02)', 'rgba(0,0,0,0.04)'] } } },
+            series: [{
+                type: 'radar',
+                data: d.data.map((m, i) => ({
+                    value: [m.rating, m.sentiment, m.genre_count, m.year_score],
+                    name: m.title,
+                    lineStyle: { color: morandiColor(i) },
+                    areaStyle: { color: morandiColor(i) + '33' },
+                    itemStyle: { color: morandiColor(i) }
+                }))
+            }]
+        });
+    });
+
+    // ========== 10. 桑基图 ==========
+    fetch(API + '/api/stats/genre-director-sankey').then(r => r.json()).then(d => {
+        init('chart-sankey').setOption({
+            backgroundColor: C.bg,
+            tooltip: { trigger: 'item' },
+            series: [{
+                type: 'sankey', layout: 'none', emphasis: { focus: 'adjacency' },
+                nodeAlign: 'left', draggable: true,
+                nodeWidth: 20,
+                nodeGap: 12,
+                label: {
+                    color: '#333333',
+                    fontSize: 12,
+                    fontFamily: 'Microsoft YaHei, PingFang SC, sans-serif',
+                    overflow: 'none'
+                },
+                lineStyle: { color: 'gradient', curveness: 0.5, opacity: 0.4 },
+                data: d.nodes,
+                links: d.links
+            }]
+        });
+    });
+
+    // ========== 11. 漏斗图 ==========
+    fetch(API + '/api/stats/funnel').then(r => r.json()).then(d => {
+        init('chart-funnel').setOption({
+            backgroundColor: C.bg,
+            tooltip: { trigger: 'item', formatter: '{b}: {c}' },
+            series: [{
+                type: 'funnel', left: '10%', width: '80%', top: 30, bottom: 20,
+                sort: 'descending', gap: 4,
+                label: { show: true, position: 'inside', color: '#fff', fontSize: 13 },
+                itemStyle: { borderColor: '#FFFFFF', borderWidth: 2 },
+                data: d.data.map((item, i) => ({
+                    value: item.value, name: item.name,
+                    itemStyle: { color: morandiColor(i) }
+                }))
+            }]
+        });
+    });
+
+    // ========== 12. 涟漪散点图 ==========
+    fetch(API + '/api/stats/ripple-scatter').then(r => r.json()).then(d => {
+        init('chart-ripple').setOption({
+            backgroundColor: C.bg,
+            tooltip: { formatter: p => p.data[3] + '<br/>情感: ' + p.data[0].toFixed(3) + '<br/>评分: ' + p.data[1] },
+            xAxis: { name: '情感得分', nameTextStyle: { color: C.text2 }, axisLabel: { color: C.text2 }, splitLine: { lineStyle: { color: 'rgba(0,0,0,0.06)' } } },
+            yAxis: { name: '评分', nameTextStyle: { color: C.text2 }, axisLabel: { color: C.text2 }, splitLine: { lineStyle: { color: 'rgba(0,0,0,0.06)' } }, min: 7.5 },
+            series: [{
+                type: 'effectScatter', symbolSize: d => Math.max(4, 20 - d[2] * 0.02),
+                rippleEffect: { brushType: 'stroke', scale: 3 },
+                data: d.data,
+                itemStyle: { color: p => {
+                    const s = p.data[0];
+                    return s > 0.8 ? '#6B9B7A' : s > 0.5 ? '#E4A11B' : '#C4B8A8';
+                }}
+            }]
+        });
+    });
+
+    // 全局 resize
+    window.addEventListener('resize', () => {
+        document.querySelectorAll('[id^="chart-"]').forEach(el => {
+            const c = echarts.getInstanceByDom(el);
+            if (c) c.resize();
+        });
+    });
+    </script>
+</body>
+</html>

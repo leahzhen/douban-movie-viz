@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>豆瓣电影 Top 250 - 数据可视化</title>
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #f7f9f2;
+            --bg-secondary: #eef2e6;
+            --accent: #6aab73;
+            --accent-light: #8cc08f;
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --card-border: rgba(106, 171, 115, 0.2);
+            --text-primary: #2d3a2e;
+            --text-secondary: #5a6b5c;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+
+        .site-title {
+            text-align: center;
+            padding: 28px 0 8px;
+            font-size: 2.2em;
+            font-weight: 700;
+            background: linear-gradient(45deg, var(--accent), var(--accent-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.95em;
+            margin-bottom: 24px;
+        }
+
+        .nav-link {
+            color: var(--text-secondary) !important;
+            transition: color 0.2s;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--accent-light) !important;
+        }
+
+        .chart-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 24px;
+            backdrop-filter: blur(12px);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .chart-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(45, 58, 46, 0.08);
+        }
+
+        .chart-title {
+            font-size: 1.1em;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: var(--text-primary);
+        }
+
+        .chart-subtitle {
+            font-size: 0.82em;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 380px;
+        }
+
+        .click-hint {
+            font-size: 0.78em;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        .click-hint i {
+            color: var(--accent);
+        }
+
+        .overview-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .overview-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 20px;
+            text-align: center;
+            backdrop-filter: blur(12px);
+        }
+
+        .overview-card .number {
+            font-size: 2.2em;
+            font-weight: 800;
+            background: linear-gradient(45deg, var(--accent), var(--accent-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .overview-card .label {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        @media (max-width: 575.98px) {
+            .site-title {
+                font-size: 1.4em;
+                letter-spacing: 0.5px;
+            }
+            .subtitle {
+                font-size: 0.85em;
+            }
+            .nav {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+            }
+            .nav::-webkit-scrollbar {
+                display: none;
+            }
+            .nav-link {
+                flex-shrink: 0;
+                font-size: 0.85em;
+                padding: 6px 14px;
+            }
+            .overview-cards {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+            }
+            .overview-card {
+                padding: 14px;
+            }
+            .overview-card .number {
+                font-size: 1.4em;
+            }
+            .overview-card .label {
+                font-size: 0.75em;
+            }
+            .chart-card {
+                padding: 14px;
+            }
+            .chart-title {
+                font-size: 0.95em;
+            }
+            .chart-subtitle {
+                font-size: 0.78em;
+                margin-bottom: 10px;
+            }
+            .chart-container {
+                height: 240px;
+            }
+            .click-hint {
+                font-size: 0.72em;
+                margin-top: 8px;
+            }
+        }
+
+        @media (min-width: 576px) and (max-width: 767.98px) {
+            .chart-container { height: 280px; }
+            .overview-card .number { font-size: 1.5em; }
+        }
+
+        @media (min-width: 768px) and (max-width: 991.98px) {
+            .site-title { font-size: 1.8em; }
+            .chart-container { height: 320px; }
+        }
+
+        @media (min-width: 992px) and (max-width: 1199.98px) {
+            .chart-container { height: 350px; }
+        }
+
+        @media (min-width: 1200px) {
+            .chart-container { height: 400px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-3">
+        <!-- 标题 -->
+        <h1 class="site-title">📊 豆瓣电影 Top 250 数据分析</h1>
+        <p class="subtitle">点击图表元素可跳转到电影列表页进行筛选查看</p>
+
+        <!-- 导航 -->
+        <nav class="nav justify-content-center mb-4">
+            <a class="nav-link" href="/"><i class="bi bi-film me-1"></i>电影列表</a>
+            <a class="nav-link active" href="/dashboard"><i class="bi bi-bar-chart-line me-1"></i>数据分析</a>
+            <a class="nav-link" href="/profile"><i class="bi bi-person me-1"></i>个人中心</a>
+        </nav>
+
+        <!-- 概览卡片 -->
+        <div class="overview-cards" id="overviewCards">
+            <div class="overview-card">
+                <div class="number" id="totalMovies">-</div>
+                <div class="label">电影总数</div>
+            </div>
+            <div class="overview-card">
+                <div class="number" id="avgRating">-</div>
+                <div class="label">平均评分</div>
+            </div>
+            <div class="overview-card">
+                <div class="number" id="genreCount">-</div>
+                <div class="label">类型数量</div>
+            </div>
+            <div class="overview-card">
+                <div class="number" id="yearSpan">-</div>
+                <div class="label">年份跨度</div>
+            </div>
+        </div>
+
+        <!-- 图表网格 -->
+        <div class="row g-4">
+            <!-- 类型分布 -->
+            <div class="col-12 col-lg-6">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="bi bi-pie-chart me-2"></i>类型分布</div>
+                    <div class="chart-subtitle">各电影类型出现频次统计</div>
+                    <div class="chart-container" id="genreChart"></div>
+                    <div class="click-hint"><i class="bi bi-cursor me-1"></i>点击扇区 → 跳转至该类型电影列表</div>
+                </div>
+            </div>
+
+            <!-- 年代分布 -->
+            <div class="col-12 col-lg-6">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="bi bi-bar-chart me-2"></i>年代分布</div>
+                    <div class="chart-subtitle">按十年为区间的电影数量</div>
+                    <div class="chart-container" id="yearChart"></div>
+                    <div class="click-hint"><i class="bi bi-cursor me-1"></i>点击柱子 → 跳转至该年代电影列表</div>
+                </div>
+            </div>
+
+            <!-- 评分分布 -->
+            <div class="col-12 col-lg-6">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="bi bi-star me-2"></i>评分分布</div>
+                    <div class="chart-subtitle">按 0.5 分为一档的评分区间统计</div>
+                    <div class="chart-container" id="ratingChart"></div>
+                    <div class="click-hint"><i class="bi bi-cursor me-1"></i>点击柱子 → 跳转至该评分区间电影列表</div>
+                </div>
+            </div>
+
+            <!-- 地区分布 -->
+            <div class="col-12 col-lg-6">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="bi bi-geo-alt me-2"></i>地区分布（Top 10）</div>
+                    <div class="chart-subtitle">电影出品地区统计</div>
+                    <div class="chart-container" id="regionChart"></div>
+                    <div class="click-hint"><i class="bi bi-cursor me-1"></i>点击扇区 → 跳转至该地区电影列表</div>
+                </div>
+            </div>
+
+            <!-- 情感 vs 评分散点图 -->
+            <div class="col-12">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="bi bi-scatter me-2"></i>情感分数 vs 评分</div>
+                    <div class="chart-subtitle">每部电影的情感分析分数与豆瓣评分的关系</div>
+                    <div class="chart-container" id="scatterChart"></div>
+                    <div class="click-hint"><i class="bi bi-cursor me-1"></i>点击数据点 → 查看该电影详情</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 配色方案 ====================
+        const COLORS = [
+            '#a8b5a2', '#c9b89e', '#b5a8b8', '#a2b5b5', '#c4a882',
+            '#b8b5a2', '#a2a8b5', '#c9a89e', '#8fa88f', '#d4c9a2',
+            '#a8b5a2', '#c9b89e', '#b5a8b8', '#a2b5b5', '#c4a882',
+            '#b8b5a2', '#a2a8b5', '#c9a89e', '#8fa88f', '#d4c9a2'
+        ];
+
+        // ==================== 工具函数 ====================
+        async function fetchJSON(url) {
+            const resp = await fetch(url);
+            return resp.json();
+        }
+
+        function navigateToFilter(key, value) {
+            const params = new URLSearchParams();
+            params.set(key, value);
+            window.location.href = '/?' + params.toString();
+        }
+
+        // ==================== 概览数据 ====================
+        async function loadOverview() {
+            const data = await fetchJSON('/api/movies?per_page=250&sort=rank&order=asc');
+            const movies = data.data || [];
+
+            document.getElementById('totalMovies').textContent = data.total;
+
+            const avgRating = (movies.reduce((s, m) => s + m.rating, 0) / movies.length).toFixed(1);
+            document.getElementById('avgRating').textContent = avgRating;
+
+            const genres = new Set();
+            movies.forEach(m => m.genre.forEach(g => genres.add(g)));
+            document.getElementById('genreCount').textContent = genres.size;
+
+            const years = movies.map(m => m.year);
+            document.getElementById('yearSpan').textContent = Math.min(...years) + '-' + Math.max(...years);
+
+            return movies;
+        }
+
+        // ==================== 类型分布饼图 ====================
+        async function initGenreChart() {
+            const data = await fetchJSON('/api/stats/genres');
+            const items = data.data || [];
+
+            const chart = echarts.init(document.getElementById('genreChart'));
+            chart.setOption({
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{b}: {c} 部 ({d}%)'
+                },
+                legend: {
+                    type: 'scroll',
+                    bottom: 0,
+                    textStyle: { color: '#5a6b5c', fontSize: 11 },
+                    pageTextStyle: { color: '#5a6b5c' }
+                },
+                series: [{
+                    type: 'pie',
+                    radius: ['35%', '65%'],
+                    center: ['50%', '45%'],
+                    avoidLabelOverlap: true,
+                    itemStyle: { borderRadius: 6, borderColor: '#f7f9f2', borderWidth: 2 },
+                    label: { color: '#5a6b5c', fontSize: 11 },
+                    emphasis: {
+                        label: { fontSize: 14, fontWeight: 'bold' },
+                        itemStyle: { shadowBlur: 20, shadowColor: 'rgba(106,171,115,0.4)' }
+                    },
+                    data: items.slice(0, 15).map((item, i) => ({
+                        name: item.genre,
+                        value: item.count,
+                        itemStyle: { color: COLORS[i % COLORS.length] }
+                    }))
+                }]
+            });
+
+            chart.on('click', (params) => {
+                navigateToFilter('genre', params.name);
+            });
+
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        // ==================== 年代分布柱状图 ====================
+        async function initYearChart() {
+            const data = await fetchJSON('/api/stats/years');
+            const items = data.data || [];
+
+            const chart = echarts.init(document.getElementById('yearChart'));
+            chart.setOption({
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: (params) => {
+                        const p = params[0];
+                        return `${p.name}年代: ${p.value} 部电影`;
+                    }
+                },
+                xAxis: {
+                    type: 'category',
+                    data: items.map(i => i.decade + 's'),
+                    axisLabel: { color: '#5a6b5c', fontSize: 11 },
+                    axisLine: { lineStyle: { color: 'rgba(106,171,115,0.12)' } }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLabel: { color: '#5a6b5c' },
+                    splitLine: { lineStyle: { color: 'rgba(106,171,115,0.08)' } }
+                },
+                grid: { left: 50, right: 20, top: 20, bottom: 40 },
+                series: [{
+                    type: 'bar',
+                    data: items.map((item, i) => ({
+                        value: item.count,
+                        itemStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: COLORS[i % COLORS.length] },
+                                { offset: 1, color: COLORS[i % COLORS.length] + '44' }
+                            ]),
+                            borderRadius: [6, 6, 0, 0]
+                        }
+                    })),
+                    barWidth: '50%',
+                    emphasis: {
+                        itemStyle: { shadowBlur: 15, shadowColor: 'rgba(106,171,115,0.3)' }
+                    }
+                }]
+            });
+
+            chart.on('click', (params) => {
+                const decade = items[params.dataIndex].decade;
+                navigateToFilter('year_min', decade);
+            });
+
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        // ==================== 评分分布直方图 ====================
+        async function initRatingChart() {
+            const data = await fetchJSON('/api/stats/rating-distribution');
+            const items = data.data || [];
+
+            const chart = echarts.init(document.getElementById('ratingChart'));
+            chart.setOption({
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: (params) => {
+                        const p = params[0];
+                        return `评分 ${p.name}: ${p.value} 部电影`;
+                    }
+                },
+                xAxis: {
+                    type: 'category',
+                    data: items.map(i => i.rating_range),
+                    axisLabel: { color: '#5a6b5c', fontSize: 11 },
+                    axisLine: { lineStyle: { color: 'rgba(106,171,115,0.12)' } }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLabel: { color: '#5a6b5c' },
+                    splitLine: { lineStyle: { color: 'rgba(106,171,115,0.08)' } }
+                },
+                grid: { left: 50, right: 20, top: 20, bottom: 40 },
+                series: [{
+                    type: 'bar',
+                    data: items.map((item, i) => ({
+                        value: item.count,
+                        itemStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: '#c4a882' },
+                                { offset: 1, color: '#a8b5a2' + '44' }
+                            ]),
+                            borderRadius: [6, 6, 0, 0]
+                        }
+                    })),
+                    barWidth: '50%',
+                    emphasis: {
+                        itemStyle: { shadowBlur: 15, shadowColor: 'rgba(196,168,130,0.3)' }
+                    }
+                }]
+            });
+
+            chart.on('click', (params) => {
+                const range = items[params.dataIndex].rating_range;
+                // 解析区间下限
+                const match = range.match(/([\d.]+)/);
+                if (match) {
+                    navigateToFilter('rating_min', parseFloat(match[1]).toFixed(1));
+                }
+            });
+
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        // ==================== 地区分布饼图 ====================
+        async function initRegionChart() {
+            const data = await fetchJSON('/api/stats/regions');
+            const items = data.data || [];
+            const top10 = items.slice(0, 10);
+
+            const chart = echarts.init(document.getElementById('regionChart'));
+            chart.setOption({
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{b}: {c} 部 ({d}%)'
+                },
+                legend: {
+                    type: 'scroll',
+                    bottom: 0,
+                    textStyle: { color: '#5a6b5c', fontSize: 11 },
+                    pageTextStyle: { color: '#5a6b5c' }
+                },
+                series: [{
+                    type: 'pie',
+                    radius: ['35%', '65%'],
+                    center: ['50%', '45%'],
+                    roseType: 'radius',
+                    itemStyle: { borderRadius: 6, borderColor: '#f7f9f2', borderWidth: 2 },
+                    label: { color: '#5a6b5c', fontSize: 11 },
+                    emphasis: {
+                        label: { fontSize: 14, fontWeight: 'bold' },
+                        itemStyle: { shadowBlur: 20, shadowColor: 'rgba(212,201,162,0.4)' }
+                    },
+                    data: top10.map((item, i) => ({
+                        name: item.region,
+                        value: item.count,
+                        itemStyle: { color: COLORS[i % COLORS.length] }
+                    }))
+                }]
+            });
+
+            chart.on('click', (params) => {
+                navigateToFilter('region', params.name);
+            });
+
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        // ==================== 情感 vs 评分散点图 ====================
+        async function initScatterChart() {
+            const data = await fetchJSON('/api/movies?per_page=250&sort=rank&order=asc');
+            const movies = data.data || [];
+
+            const chart = echarts.init(document.getElementById('scatterChart'));
+            chart.setOption({
+                tooltip: {
+                    formatter: (params) => {
+                        const m = movies[params.dataIndex];
+                        if (!m) return '';
+                        return `<strong>#${m.rank} ${m.title}</strong><br/>` +
+                               `评分: ${m.rating}<br/>` +
+                               `情感值: ${m.sentiment}<br/>` +
+                               `年份: ${m.year}<br/>` +
+                               `类型: ${m.genre.join('、')}`;
+                    }
+                },
+                xAxis: {
+                    name: '情感分数',
+                    nameTextStyle: { color: '#5a6b5c' },
+                    type: 'value',
+                    min: 0.7,
+                    max: 1.05,
+                    axisLabel: { color: '#5a6b5c' },
+                    splitLine: { lineStyle: { color: 'rgba(106,171,115,0.08)' } }
+                },
+                yAxis: {
+                    name: '豆瓣评分',
+                    nameTextStyle: { color: '#5a6b5c' },
+                    type: 'value',
+                    min: 7.8,
+                    max: 10,
+                    axisLabel: { color: '#5a6b5c' },
+                    splitLine: { lineStyle: { color: 'rgba(106,171,115,0.08)' } }
+                },
+                grid: { left: 60, right: 30, top: 30, bottom: 50 },
+                series: [{
+                    type: 'scatter',
+                    symbolSize: (val) => Math.max(8, (val[1] - 8) * 12),
+                    data: movies.map(m => [m.sentiment, m.rating]),
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 1, 1, [
+                            { offset: 0, color: '#a2a8b5' },
+                            { offset: 1, color: '#c9a89e' }
+                        ]),
+                        opacity: 0.75
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            opacity: 1,
+                            shadowBlur: 15,
+                            shadowColor: 'rgba(106,171,115,0.5)'
+                        },
+                        scale: 1.5
+                    }
+                }]
+            });
+
+            chart.on('click', (params) => {
+                const m = movies[params.dataIndex];
+                if (m) {
+                    // 跳转到电影列表并搜索该电影
+                    navigateToFilter('search', m.title);
+                }
+            });
+
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        // ==================== 初始化 ====================
+        async function init() {
+            await loadOverview();
+            await Promise.all([
+                initGenreChart(),
+                initYearChart(),
+                initRatingChart(),
+                initRegionChart(),
+                initScatterChart()
+            ]);
+        }
+
+        init();
+    </script>
+</body>
+</html>

@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 - 豆瓣电影 Top 250</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+    <script>
+        if (typeof Vue === 'undefined') {
+            document.write('<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"><\/script>');
+        }
+    </script>
+    <style>
+        :root {
+            --bg-primary: #f7f9f2;
+            --bg-secondary: #eef2e6;
+            --accent: #6aab73;
+            --accent-light: #8cc08f;
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --card-border: rgba(106, 171, 115, 0.2);
+            --text-primary: #2d3a2e;
+            --text-secondary: #5a6b5c;
+            --text-muted: #8a9a8c;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+
+        .site-title {
+            text-align: center;
+            padding: 28px 0 8px;
+            font-size: 2.2em;
+            font-weight: 700;
+            background: linear-gradient(45deg, var(--accent), var(--accent-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.95em;
+            margin-bottom: 24px;
+        }
+
+        .top-nav {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .top-nav .nav-btn {
+            padding: 8px 20px;
+            border-radius: 20px;
+            border: 1px solid var(--card-border);
+            background: var(--card-bg);
+            color: var(--text-secondary);
+            font-size: 0.9em;
+            text-decoration: none;
+            transition: all 0.25s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .top-nav .nav-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent-light);
+            background: rgba(106, 171, 115, 0.1);
+        }
+
+        .top-nav .nav-btn.active {
+            background: linear-gradient(135deg, var(--accent), var(--accent-light));
+            border-color: transparent;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .stats-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 20px;
+            text-align: center;
+            backdrop-filter: blur(12px);
+        }
+
+        .stat-card .icon {
+            font-size: 1.8em;
+            margin-bottom: 8px;
+        }
+
+        .stat-card .number {
+            font-size: 2em;
+            font-weight: 800;
+            background: linear-gradient(45deg, var(--accent), var(--accent-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-card .label {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .section-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            backdrop-filter: blur(12px);
+        }
+
+        .section-title {
+            font-size: 1.2em;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .movie-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .movie-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            background: rgba(106, 171, 115, 0.08);
+            border-radius: 12px;
+            border: 1px solid rgba(106, 171, 115, 0.1);
+            transition: all 0.25s;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .movie-item:hover {
+            background: rgba(106, 171, 115, 0.12);
+            border-color: rgba(106, 171, 115, 0.25);
+            transform: translateX(4px);
+        }
+
+        .movie-item .rank {
+            font-size: 1.4em;
+            font-weight: 800;
+            color: var(--accent);
+            min-width: 40px;
+            text-align: center;
+        }
+
+        .movie-item .info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .movie-item .title {
+            font-weight: 600;
+            font-size: 0.95em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .movie-item .meta {
+            font-size: 0.8em;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .movie-item .rating {
+            background: linear-gradient(135deg, #c4a882, #a8b5a2);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .movie-item .status-badge {
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-size: 0.75em;
+            font-weight: 600;
+        }
+
+        .status-badge.want {
+            background: rgba(162, 168, 181, 0.2);
+            color: #7a8a9e;
+        }
+
+        .status-badge.watched {
+            background: rgba(143, 168, 143, 0.2);
+            color: #6a9a6a;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state .icon {
+            font-size: 3em;
+            margin-bottom: 12px;
+            opacity: 0.5;
+        }
+
+        .btn-clear {
+            padding: 6px 16px;
+            border-radius: 10px;
+            border: 1px solid rgba(106, 171, 115, 0.15);
+            background: rgba(106, 171, 115, 0.08);
+            color: var(--text-secondary);
+            font-size: 0.82em;
+            cursor: pointer;
+            transition: all 0.25s;
+        }
+
+        .btn-clear:hover {
+            background: rgba(106, 171, 115, 0.15);
+            border-color: var(--accent);
+            color: var(--accent-light);
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 575.98px) {
+            body {
+                font-size: 14px;
+            }
+            .site-title {
+                font-size: 1.5em;
+                padding: 20px 0 8px;
+            }
+            .subtitle {
+                font-size: 0.85em;
+                margin-bottom: 16px;
+            }
+            .top-nav {
+                gap: 6px;
+                margin-bottom: 16px;
+            }
+            .top-nav .nav-btn {
+                padding: 6px 12px;
+                font-size: 0.8em;
+                border-radius: 16px;
+            }
+            .stats-cards {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+                margin-bottom: 20px;
+            }
+            .stat-card {
+                padding: 14px;
+            }
+            .stat-card .icon {
+                font-size: 1.5em;
+            }
+            .stat-card .number {
+                font-size: 1.6em;
+            }
+            .stat-card .label {
+                font-size: 0.75em;
+            }
+            .section-card {
+                padding: 16px;
+                margin-bottom: 16px;
+                border-radius: 12px;
+            }
+            .section-title {
+                font-size: 1.05em;
+            }
+            .section-header {
+                margin-bottom: 12px;
+            }
+            .movie-item {
+                gap: 10px;
+                padding: 10px 12px;
+            }
+            .movie-item .rank {
+                font-size: 1.1em;
+                min-width: 32px;
+            }
+            .movie-item .title {
+                font-size: 0.88em;
+            }
+            .movie-item .meta {
+                font-size: 0.75em;
+            }
+            .movie-item .rating {
+                font-size: 0.78em;
+                padding: 3px 8px;
+            }
+            .movie-item .status-badge {
+                font-size: 0.7em;
+                padding: 2px 8px;
+            }
+            .btn-clear {
+                padding: 5px 12px;
+                font-size: 0.78em;
+            }
+            .empty-state {
+                padding: 28px 16px;
+            }
+            .empty-state .icon {
+                font-size: 2.4em;
+            }
+        }
+
+        @media (min-width: 576px) and (max-width: 767.98px) {
+            .stats-cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .site-title {
+                font-size: 1.8em;
+            }
+        }
+
+        @media (min-width: 768px) and (max-width: 991.98px) {
+            .stats-cards {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+    <div class="container py-3">
+        <h1 class="site-title">👤 个人中心</h1>
+        <p class="subtitle">管理你的收藏、观看记录和浏览历史</p>
+
+        <!-- 导航 -->
+        <div class="top-nav">
+            <a href="/" class="nav-btn"><i class="bi bi-film"></i>电影列表</a>
+            <a href="/dashboard" class="nav-btn"><i class="bi bi-bar-chart-line"></i>数据分析</a>
+            <a href="/profile" class="nav-btn active"><i class="bi bi-person"></i>个人中心</a>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="stats-cards">
+            <div class="stat-card">
+                <div class="icon">❤️</div>
+                <div class="number">{{ favorites.length }}</div>
+                <div class="label">收藏电影</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon">👁️</div>
+                <div class="number">{{ watchedCount }}</div>
+                <div class="label">已看过</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon">🔖</div>
+                <div class="number">{{ wantCount }}</div>
+                <div class="label">想看</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon">🕐</div>
+                <div class="number">{{ recentViews.length }}</div>
+                <div class="label">最近浏览</div>
+            </div>
+        </div>
+
+        <!-- 收藏列表 -->
+        <div class="section-card">
+            <div class="section-header">
+                <div class="section-title"><i class="bi bi-heart-fill" style="color:#6aab73;"></i>我的收藏</div>
+                <button v-if="favorites.length > 0" class="btn-clear" @click="clearFavorites">
+                    <i class="bi bi-trash"></i> 清空
+                </button>
+            </div>
+            <div class="movie-list" v-if="favorites.length > 0">
+                <a v-for="movie in favorites" :key="movie.rank" class="movie-item" :href="'/?search=' + encodeURIComponent(movie.title)">
+                    <span class="rank">#{{ movie.rank }}</span>
+                    <div class="info">
+                        <div class="title">{{ movie.title }}</div>
+                        <div class="meta">{{ movie.year }}年 · {{ movie.director }}</div>
+                    </div>
+                    <span class="rating">⭐ {{ movie.rating }}</span>
+                </a>
+            </div>
+            <div class="empty-state" v-else>
+                <div class="icon">🎬</div>
+                <div>还没有收藏任何电影</div>
+                <div style="font-size:0.85em;margin-top:4px;">去电影列表页点击 ❤️ 收藏吧</div>
+            </div>
+        </div>
+
+        <!-- 观看记录 -->
+        <div class="section-card">
+            <div class="section-header">
+                <div class="section-title"><i class="bi bi-check-circle-fill" style="color:#6a9a6a;"></i>观看记录</div>
+                <button v-if="watchList.length > 0" class="btn-clear" @click="clearWatchStatus">
+                    <i class="bi bi-trash"></i> 清空
+                </button>
+            </div>
+            <div class="movie-list" v-if="watchList.length > 0">
+                <a v-for="item in watchList" :key="item.rank" class="movie-item" :href="'/?search=' + encodeURIComponent(item.title)">
+                    <span class="rank">#{{ item.rank }}</span>
+                    <div class="info">
+                        <div class="title">{{ item.title }}</div>
+                        <div class="meta">{{ item.year }}年 · {{ item.director }}</div>
+                    </div>
+                    <span class="status-badge" :class="item.status">{{ item.status === 'watched' ? '已看' : '想看' }}</span>
+                    <span class="rating">⭐ {{ item.rating }}</span>
+                </a>
+            </div>
+            <div class="empty-state" v-else>
+                <div class="icon">📋</div>
+                <div>还没有标记任何电影</div>
+                <div style="font-size:0.85em;margin-top:4px;">点击电影卡片的「想看」或「看过」按钮</div>
+            </div>
+        </div>
+
+        <!-- 最近浏览 -->
+        <div class="section-card">
+            <div class="section-header">
+                <div class="section-title"><i class="bi bi-clock-history" style="color:#c4a882;"></i>最近浏览</div>
+                <button v-if="recentViews.length > 0" class="btn-clear" @click="clearRecent">
+                    <i class="bi bi-trash"></i> 清空
+                </button>
+            </div>
+            <div class="movie-list" v-if="recentViews.length > 0">
+                <a v-for="movie in recentViews" :key="movie.rank" class="movie-item" :href="'/?search=' + encodeURIComponent(movie.title)">
+                    <span class="rank">#{{ movie.rank }}</span>
+                    <div class="info">
+                        <div class="title">{{ movie.title }}</div>
+                        <div class="meta">{{ movie.year }}年</div>
+                    </div>
+                    <span class="rating">⭐ {{ movie.rating }}</span>
+                </a>
+            </div>
+            <div class="empty-state" v-else>
+                <div class="icon">🔍</div>
+                <div>还没有浏览记录</div>
+                <div style="font-size:0.85em;margin-top:4px;">点击电影卡片查看详情即可记录</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const { createApp, ref, computed, onMounted } = Vue;
+
+createApp({
+    setup() {
+        const STORAGE_KEYS = {
+            FAVORITES: 'movie_favorites',
+            WATCH_STATUS: 'movie_watch_status',
+            RECENT: 'movie_recent_views'
+        };
+
+        const allMovies = ref([]);
+        const favorites = ref([]);
+        const watchStatus = ref({});
+        const recentViews = ref([]);
+
+        async function loadAllMovies() {
+            try {
+                const resp = await fetch('/api/movies?per_page=250&sort=rank&order=asc');
+                const data = await resp.json();
+                allMovies.value = data.data || [];
+            } catch (e) { console.error('加载电影数据失败:', e); }
+        }
+
+        function loadUserData() {
+            try {
+                const favRanks = JSON.parse(localStorage.getItem(STORAGE_KEYS.FAVORITES) || '[]');
+                const ws = JSON.parse(localStorage.getItem(STORAGE_KEYS.WATCH_STATUS) || '{}');
+                const recent = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECENT) || '[]');
+
+                watchStatus.value = ws;
+                recentViews.value = recent;
+
+                // 将 rank 列表映射为完整电影对象
+                favorites.value = favRanks
+                    .map(rank => allMovies.value.find(m => m.rank === rank))
+                    .filter(Boolean);
+            } catch (e) { console.error('加载用户数据失败:', e); }
+        }
+
+        const watchList = computed(() => {
+            return Object.entries(watchStatus.value)
+                .map(([rank, status]) => {
+                    const movie = allMovies.value.find(m => m.rank === parseInt(rank));
+                    if (!movie) return null;
+                    return { ...movie, status };
+                })
+                .filter(Boolean)
+                .sort((a, b) => a.rank - b.rank);
+        });
+
+        const watchedCount = computed(() =>
+            Object.values(watchStatus.value).filter(s => s === 'watched').length
+        );
+
+        const wantCount = computed(() =>
+            Object.values(watchStatus.value).filter(s => s === 'want').length
+        );
+
+        function clearFavorites() {
+            if (confirm('确定要清空所有收藏吗？')) {
+                localStorage.removeItem(STORAGE_KEYS.FAVORITES);
+                favorites.value = [];
+            }
+        }
+
+        function clearWatchStatus() {
+            if (confirm('确定要清空所有观看记录吗？')) {
+                localStorage.removeItem(STORAGE_KEYS.WATCH_STATUS);
+                watchStatus.value = {};
+            }
+        }
+
+        function clearRecent() {
+            if (confirm('确定要清空浏览历史吗？')) {
+                localStorage.removeItem(STORAGE_KEYS.RECENT);
+                recentViews.value = [];
+            }
+        }
+
+        onMounted(async () => {
+            await loadAllMovies();
+            loadUserData();
+        });
+
+        return {
+            favorites, watchList, recentViews,
+            watchedCount, wantCount,
+            clearFavorites, clearWatchStatus, clearRecent
+        };
+    }
+}).mount('#app');
+</script>
+</body>
+</html>

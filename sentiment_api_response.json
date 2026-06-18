@@ -1,0 +1,167 @@
+{
+  "bar_chart_data": {
+    "categories": [
+      "积极情感",
+      "中性情感",
+      "消极情感"
+    ],
+    "percentages": [
+      96.0,
+      0.8,
+      3.2
+    ],
+    "values": [
+      240,
+      2,
+      8
+    ]
+  },
+  "classification": {
+    "negative": {
+      "count": 8,
+      "label": "消极情感",
+      "percentage": 3.2,
+      "threshold": "< 0.4"
+    },
+    "neutral": {
+      "count": 2,
+      "label": "中性情感",
+      "percentage": 0.8,
+      "threshold": "0.4 - 0.6"
+    },
+    "positive": {
+      "count": 240,
+      "label": "积极情感",
+      "percentage": 96.0,
+      "threshold": ">= 0.6"
+    }
+  },
+  "pie_chart_data": [
+    {
+      "name": "积极 (96.0%)",
+      "value": 240
+    },
+    {
+      "name": "中性 (0.8%)",
+      "value": 2
+    },
+    {
+      "name": "消极 (3.2%)",
+      "value": 8
+    }
+  ],
+  "statistics": {
+    "average": 0.9597,
+    "max": 1.0,
+    "median": 0.9997,
+    "min": 0.0055
+  },
+  "success": true,
+  "top_negative_movies": [
+    {
+      "Sentiment-score": 0.2762,
+      "rank": 18,
+      "title": "无间道"
+    },
+    {
+      "Sentiment-score": 0.2129,
+      "rank": 76,
+      "title": "拯救大兵瑞恩"
+    },
+    {
+      "Sentiment-score": 0.2316,
+      "rank": 92,
+      "title": "致命ID"
+    },
+    {
+      "Sentiment-score": 0.1367,
+      "rank": 129,
+      "title": "倩女幽魂"
+    },
+    {
+      "Sentiment-score": 0.0055,
+      "rank": 157,
+      "title": "惊魂记"
+    },
+    {
+      "Sentiment-score": 0.3742,
+      "rank": 173,
+      "title": "三块广告牌"
+    },
+    {
+      "Sentiment-score": 0.2283,
+      "rank": 174,
+      "title": "电锯惊魂"
+    },
+    {
+      "Sentiment-score": 0.2153,
+      "rank": 222,
+      "title": "新龙门客栈"
+    }
+  ],
+  "top_neutral_movies": [
+    {
+      "Sentiment-score": 0.4728,
+      "rank": 91,
+      "title": "杀人回忆"
+    },
+    {
+      "Sentiment-score": 0.5368,
+      "rank": 189,
+      "title": "纵横四海"
+    }
+  ],
+  "top_positive_movies": [
+    {
+      "Sentiment-score": 0.9999,
+      "rank": 1,
+      "title": "肖申克的救赎"
+    },
+    {
+      "Sentiment-score": 1.0,
+      "rank": 2,
+      "title": "霸王别姬"
+    },
+    {
+      "Sentiment-score": 0.9992,
+      "rank": 3,
+      "title": "泰坦尼克号"
+    },
+    {
+      "Sentiment-score": 0.9945,
+      "rank": 4,
+      "title": "阿甘正传"
+    },
+    {
+      "Sentiment-score": 1.0,
+      "rank": 5,
+      "title": "千与千寻"
+    },
+    {
+      "Sentiment-score": 0.9999,
+      "rank": 6,
+      "title": "美丽人生"
+    },
+    {
+      "Sentiment-score": 0.9999,
+      "rank": 7,
+      "title": "星际穿越"
+    },
+    {
+      "Sentiment-score": 1.0,
+      "rank": 8,
+      "title": "这个杀手不太冷"
+    },
+    {
+      "Sentiment-score": 0.9997,
+      "rank": 9,
+      "title": "盗梦空间"
+    },
+    {
+      "Sentiment-score": 0.8861,
+      "rank": 10,
+      "title": "楚门的世界"
+    }
+  ],
+  "total_movies": 250
+}

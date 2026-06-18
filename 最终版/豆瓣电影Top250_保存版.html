@@ -1,0 +1,1834 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#6aab73">
+    <meta name="description" content="豆瓣电影 Top 250 排行榜 - 浏览、筛选、收藏你最爱的电影">
+    <link rel="manifest" href="/static/manifest.json">
+    <title>豆瓣电影 Top 250</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Vue 3 - CDN 加载，带备用源 -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+    <script>
+        // 如果 Vue 未加载成功，尝试备用 CDN
+        if (typeof Vue === 'undefined') {
+            document.write('<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"><\/script>');
+        }
+    </script>
+    <script>
+        // 最终兜底：DOMContentLoaded 时 Vue 仍未定义
+        window.addEventListener('DOMContentLoaded', function() {
+            if (typeof Vue === 'undefined') {
+                var loading = document.getElementById('app-loading');
+                if (loading) {
+                    loading.innerHTML = '<div style="text-align:center;padding:40px;color:#5a6b5c;">' +
+                        '<div style="font-size:3em;margin-bottom:16px;">😕</div>' +
+                        '<h3 style="color:#2d3a2e;">页面加载失败</h3>' +
+                        '<p style="font-size:14px;">请检查网络连接后刷新重试</p>' +
+                        '<button onclick="location.reload()" style="margin-top:12px;padding:8px 24px;background:#6aab73;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;">重新加载</button>' +
+                        '</div>';
+                }
+            }
+        });
+    </script>
+    <style>
+        :root {
+            --bg-primary: #f7f9f2;
+            --bg-secondary: #eef2e6;
+            --accent: #6aab73;
+            --accent-light: #8cc08f;
+            --accent-warm: #e8c547;
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --card-border: rgba(106, 171, 115, 0.2);
+            --text-primary: #2d3a2e;
+            --text-secondary: #5a6b5c;
+            --text-muted: #8a9a8c;
+            --shadow-color: rgba(106, 171, 115, 0.12);
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+
+        /* ===== 标题 ===== */
+        .site-title {
+            text-align: center;
+            padding: 30px 0 20px;
+            font-size: 2.4em;
+            font-weight: 700;
+            background: linear-gradient(45deg, #5a9e65, #e8c547);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 2px;
+        }
+
+        /* ===== 筛选面板 ===== */
+        .filter-panel {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            backdrop-filter: blur(12px);
+        }
+
+        .filter-panel .form-label {
+            color: var(--text-secondary);
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .filter-panel .form-control,
+        .filter-panel .form-select {
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(106, 171, 115, 0.25);
+            color: var(--text-primary);
+            border-radius: 10px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .filter-panel .form-control:focus,
+        .filter-panel .form-select:focus {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(106, 171, 115, 0.15);
+            color: var(--text-primary);
+        }
+
+        .filter-panel .form-control::placeholder {
+            color: var(--text-muted);
+        }
+
+        .filter-panel .form-select option {
+            background: #e8ede0;
+            color: var(--text-primary);
+        }
+
+        /* 评分快捷按钮 */
+        .rating-shortcut {
+            display: inline-flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .rating-shortcut .btn {
+            border-radius: 20px;
+            font-size: 0.85em;
+            padding: 6px 16px;
+            border: 1px solid rgba(106, 171, 115, 0.18);
+            background: rgba(106, 171, 115, 0.08);
+            color: var(--text-secondary);
+            transition: all 0.25s;
+        }
+
+        .rating-shortcut .btn:hover {
+            background: rgba(106, 171, 115, 0.15);
+            border-color: var(--accent);
+            color: var(--accent-light);
+        }
+
+        .rating-shortcut .btn.active {
+            background: linear-gradient(45deg, var(--accent), var(--accent-light));
+            border-color: transparent;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        /* 类型标签多选 */
+        .genre-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .genre-tag-btn {
+            border-radius: 20px;
+            font-size: 0.8em;
+            padding: 4px 14px;
+            border: 1px solid rgba(106, 171, 115, 0.18);
+            background: rgba(106, 171, 115, 0.08);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.25s;
+        }
+
+        .genre-tag-btn:hover {
+            background: rgba(232, 197, 71, 0.2);
+            border-color: #e8c547;
+        }
+
+        .genre-tag-btn.active {
+            background: linear-gradient(45deg, #e8c547, #d4a843);
+            border-color: transparent;
+            color: #fff;
+        }
+
+        /* 年份范围滑块 */
+        .year-range-display {
+            text-align: center;
+            font-size: 0.95em;
+            color: var(--accent-light);
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(106, 171, 115, 0.18);
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(106, 171, 115, 0.3);
+            transition: transform 0.2s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            border: none;
+        }
+
+        /* ===== 结果统计 ===== */
+        .result-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 0 4px;
+        }
+
+        .result-bar .total-count {
+            color: var(--text-secondary);
+            font-size: 0.9em;
+        }
+
+        .result-bar .total-count strong {
+            color: var(--accent-light);
+        }
+
+        /* ===== 电影卡片网格 ===== */
+        .movies-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 22px;
+            margin-bottom: 30px;
+        }
+
+        .movie-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.35s, border-color 0.35s;
+            cursor: pointer;
+        }
+
+        .movie-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 16px 40px rgba(45, 58, 46, 0.1);
+            border-color: rgba(106, 171, 115, 0.3);
+        }
+
+        .movie-poster {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, #e8ede0 0%, #dde5d0 50%, #e8ede0 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .movie-poster .poster-placeholder {
+            font-size: 4em;
+            opacity: 0.3;
+        }
+
+        .movie-poster .poster-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 0;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .movie-poster .poster-img.loaded {
+            opacity: 1;
+        }
+
+        .modal-poster-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 14px;
+        }
+
+        .movie-poster .rank-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: linear-gradient(135deg, #5a9e65, #8cc08f);
+            color: #fff;
+            font-weight: 800;
+            font-size: 1.1em;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(106, 171, 115, 0.3);
+        }
+
+        .movie-poster .rating-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: linear-gradient(135deg, #e8c547, #d4a843);
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.95em;
+            padding: 5px 12px;
+            border-radius: 20px;
+            box-shadow: 0 4px 12px rgba(232, 197, 71, 0.3);
+        }
+
+        .movie-body {
+            padding: 18px;
+        }
+
+        .movie-title {
+            font-size: 1.15em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .movie-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .movie-meta span {
+            background: rgba(106, 171, 115, 0.1);
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            color: var(--text-secondary);
+        }
+
+        .movie-genres {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+
+        .genre-pill {
+            background: linear-gradient(135deg, #e8c547, #d4a843);
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            color: #fff;
+        }
+
+        .movie-summary {
+            font-size: 0.82em;
+            color: var(--text-muted);
+            line-height: 1.6;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* ===== 电影卡片操作按钮 ===== */
+        .movie-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(106, 171, 115, 0.08);
+        }
+
+        .movie-actions .action-btn {
+            flex: 1;
+            padding: 6px 8px;
+            border-radius: 8px;
+            border: 1px solid rgba(106, 171, 115, 0.15);
+            background: rgba(106, 171, 115, 0.06);
+            color: var(--text-secondary);
+            font-size: 0.78em;
+            cursor: pointer;
+            transition: all 0.25s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .movie-actions .action-btn:hover {
+            background: rgba(106, 171, 115, 0.12);
+            border-color: rgba(106, 171, 115, 0.2);
+        }
+
+        .movie-actions .action-btn.active {
+            background: linear-gradient(135deg, #5a9e65, #8cc08f);
+            border-color: transparent;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .movie-actions .action-btn.favorite.active {
+            background: linear-gradient(135deg, #e8c547, #d4a843);
+        }
+
+        .movie-actions .action-btn.watched.active {
+            background: linear-gradient(135deg, #6aab73, #8cc08f);
+        }
+
+        .movie-actions .action-btn.want.active {
+            background: linear-gradient(135deg, #e8c547, #d4a843);
+        }
+
+        /* ===== 导航栏 ===== */
+        .top-nav {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .top-nav .nav-btn {
+            padding: 8px 20px;
+            border-radius: 20px;
+            border: 1px solid var(--card-border);
+            background: var(--card-bg);
+            color: var(--text-secondary);
+            font-size: 0.9em;
+            text-decoration: none;
+            transition: all 0.25s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .top-nav .nav-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent-light);
+            background: rgba(106, 171, 115, 0.1);
+        }
+
+        .top-nav .nav-btn.active {
+            background: linear-gradient(135deg, #5a9e65, #8cc08f);
+            border-color: transparent;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        /* ===== 分页 ===== */
+        .custom-pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .custom-pagination .page-btn {
+            min-width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 1px solid var(--card-border);
+            background: var(--card-bg);
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.25s;
+            font-size: 0.9em;
+        }
+
+        .custom-pagination .page-btn:hover:not(:disabled) {
+            border-color: var(--accent);
+            color: var(--accent-light);
+            background: rgba(106, 171, 115, 0.1);
+        }
+
+        .custom-pagination .page-btn.active {
+            background: linear-gradient(135deg, #5a9e65, #8cc08f);
+            border-color: transparent;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .custom-pagination .page-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .page-info-text {
+            color: var(--text-secondary);
+            font-size: 0.85em;
+            padding: 0 12px;
+        }
+
+        /* ===== 模态框 ===== */
+        .modal-content {
+            background: linear-gradient(135deg, #ffffff 0%, #f7f9f2 100%);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            color: var(--text-primary);
+        }
+
+        .modal-header {
+            border-bottom: 1px solid rgba(106, 171, 115, 0.1);
+            padding: 20px 24px;
+        }
+
+        .modal-header .btn-close {
+            filter: none;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .modal-poster {
+            width: 100%;
+            height: 260px;
+            background: linear-gradient(135deg, #e8ede0 0%, #dde5d0 50%, #e8ede0 100%);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-poster .poster-placeholder {
+            font-size: 5em;
+            opacity: 0.25;
+        }
+
+        .detail-title {
+            font-size: 1.6em;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        .detail-rating {
+            font-size: 1.3em;
+            color: #e8c547;
+            font-weight: 700;
+        }
+
+        .detail-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 12px 0;
+        }
+
+        .detail-meta-item {
+            background: rgba(106, 171, 115, 0.1);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.88em;
+            color: var(--text-secondary);
+        }
+
+        .detail-genres {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 12px 0;
+        }
+
+        .detail-section {
+            margin-top: 16px;
+        }
+
+        .detail-section h6 {
+            color: var(--accent-light);
+            font-weight: 700;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        .detail-section p {
+            color: var(--text-secondary);
+            font-size: 0.92em;
+            line-height: 1.7;
+        }
+
+        .cast-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .cast-item {
+            background: rgba(232, 197, 71, 0.15);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            color: #5a6b5c;
+        }
+
+        /* ===== 类似电影推荐 ===== */
+        .similar-movies-section {
+            margin-top: 8px;
+        }
+
+        .similar-movies-list {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .similar-movie-card {
+            display: flex;
+            gap: 10px;
+            padding: 8px;
+            border-radius: 10px;
+            background: rgba(106, 171, 115, 0.06);
+            border: 1px solid rgba(106, 171, 115, 0.08);
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .similar-movie-card:hover {
+            background: rgba(106, 171, 115, 0.12);
+            border-color: rgba(106, 171, 115, 0.25);
+            transform: translateY(-2px);
+        }
+
+        .similar-poster {
+            width: 50px;
+            height: 70px;
+            border-radius: 6px;
+            overflow: hidden;
+            flex-shrink: 0;
+            background: rgba(106, 171, 115, 0.08);
+        }
+
+        .similar-poster img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .poster-placeholder-sm {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            font-size: 1.2em;
+        }
+
+        .similar-info {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-width: 0;
+        }
+
+        .similar-title {
+            font-weight: 600;
+            font-size: 0.85em;
+            color: #2d3a2e;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .similar-meta {
+            font-size: 0.75em;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .similar-rating {
+            font-size: 0.75em;
+            color: #c9a227;
+            margin-top: 2px;
+        }
+
+        @media (max-width: 576px) {
+            .similar-movies-list {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* ===== 加载 / 空状态 ===== */
+        .state-message {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+            font-size: 1.1em;
+        }
+
+        .state-message .spinner-border {
+            margin-bottom: 16px;
+        }
+
+        /* ===== 回到顶部按钮 ===== */
+        .back-to-top {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 1px solid var(--card-border);
+            background: linear-gradient(135deg, #5a9e65, #8cc08f);
+            color: #fff;
+            font-size: 1.3em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 20px rgba(106, 171, 115, 0.3);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(20px);
+            transition: opacity 0.3s, visibility 0.3s, transform 0.3s;
+            z-index: 1000;
+        }
+
+        .back-to-top.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .back-to-top:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 30px rgba(106, 171, 115, 0.4);
+        }
+
+        /* ===== 响应式 ===== */
+
+        /* ===== 超小屏幕 手机 (< 576px) ===== */
+        @media (max-width: 575.98px) {
+            /* 全局调整 */
+            body {
+                font-size: 14px;
+            }
+
+            /* 标题 */
+            .site-title {
+                font-size: 1.5em;
+                padding: 20px 0 12px;
+                letter-spacing: 1px;
+            }
+
+            /* 导航栏 */
+            .top-nav {
+                gap: 6px;
+                margin-bottom: 12px;
+            }
+            .top-nav .nav-btn {
+                padding: 6px 12px;
+                font-size: 0.8em;
+                border-radius: 16px;
+            }
+            .top-nav .nav-btn i {
+                font-size: 0.9em;
+            }
+
+            /* 筛选面板 */
+            .filter-panel {
+                padding: 14px;
+                margin-bottom: 16px;
+                border-radius: 12px;
+            }
+            .filter-panel .form-label {
+                font-size: 0.8em;
+                margin-bottom: 4px;
+            }
+            .filter-panel .row.g-3 {
+                --bs-gutter-y: 10px;
+            }
+
+            /* 类型标签和评分按钮 - 横向滚动 */
+            .genre-tags {
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                padding-bottom: 8px;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+            }
+            .genre-tags::-webkit-scrollbar {
+                display: none;
+            }
+            .genre-tag-btn {
+                flex-shrink: 0;
+                font-size: 0.75em;
+                padding: 3px 10px;
+            }
+
+            .rating-shortcut {
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                padding-bottom: 8px;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+            }
+            .rating-shortcut::-webkit-scrollbar {
+                display: none;
+            }
+            .rating-shortcut .btn {
+                flex-shrink: 0;
+                font-size: 0.75em;
+                padding: 4px 12px;
+            }
+
+            /* 结果统计栏 */
+            .result-bar {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            .result-bar > div {
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+            .result-bar .btn-sm {
+                font-size: 0.75em;
+                padding: 4px 8px;
+            }
+
+            /* 电影网格 */
+            .movies-grid {
+                grid-template-columns: 1fr;
+                gap: 14px;
+                margin-bottom: 20px;
+            }
+
+            /* 电影卡片 */
+            .movie-poster {
+                height: 180px;
+            }
+            .movie-poster .poster-placeholder {
+                font-size: 3em;
+            }
+            .movie-poster .rank-badge {
+                font-size: 0.75em;
+                width: 32px;
+                height: 32px;
+                top: 8px;
+                left: 8px;
+            }
+            .movie-poster .rating-badge {
+                font-size: 0.75em;
+                padding: 3px 8px;
+                top: 8px;
+                right: 8px;
+            }
+
+            /* 电影卡片主体 */
+            .movie-body {
+                padding: 12px;
+            }
+            .movie-title {
+                font-size: 1em;
+                margin-bottom: 6px;
+            }
+            .movie-meta {
+                margin-bottom: 6px;
+            }
+            .movie-meta span {
+                font-size: 0.72em;
+                padding: 2px 6px;
+            }
+            .movie-genres {
+                margin-bottom: 6px;
+            }
+            .genre-pill {
+                font-size: 0.7em;
+                padding: 2px 6px;
+            }
+            .movie-summary {
+                font-size: 0.78em;
+                -webkit-line-clamp: 2;
+            }
+
+            /* 电影操作按钮 */
+            .movie-actions {
+                gap: 4px;
+                padding-top: 8px;
+                margin-top: 8px;
+            }
+            .movie-actions .action-btn {
+                padding: 5px 4px;
+                font-size: 0.7em;
+                border-radius: 6px;
+            }
+            .movie-actions .action-btn i {
+                font-size: 0.9em;
+            }
+
+            /* 分页 */
+            .custom-pagination .page-btn {
+                min-width: 34px;
+                height: 34px;
+                font-size: 0.8em;
+            }
+            .page-info-text {
+                font-size: 0.75em;
+                padding: 0 6px;
+            }
+
+            /* 模态框 */
+            .modal-content {
+                border-radius: 16px;
+            }
+            .modal-header {
+                padding: 14px 16px;
+            }
+            .modal-body {
+                padding: 16px;
+            }
+            .modal-poster {
+                height: 200px;
+                margin-bottom: 14px;
+                border-radius: 10px;
+            }
+            .detail-title {
+                font-size: 1.2em;
+            }
+            .detail-rating {
+                font-size: 1.1em;
+            }
+            .detail-meta-item {
+                font-size: 0.8em;
+                padding: 3px 10px;
+            }
+            .detail-section {
+                margin-top: 12px;
+            }
+            .detail-section h6 {
+                font-size: 0.88em;
+            }
+            .detail-section p {
+                font-size: 0.85em;
+            }
+            .cast-item {
+                font-size: 0.78em;
+                padding: 3px 8px;
+            }
+
+            /* 类似电影推荐 */
+            .similar-movies-list {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+            .similar-movie-card {
+                padding: 6px;
+                gap: 8px;
+            }
+            .similar-poster {
+                width: 40px;
+                height: 56px;
+            }
+            .similar-title {
+                font-size: 0.78em;
+            }
+            .similar-meta,
+            .similar-rating {
+                font-size: 0.7em;
+            }
+
+            /* 回到顶部按钮 */
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 40px;
+                height: 40px;
+            }
+        }
+
+        /* ===== 小屏幕 手机横屏 / 大手机 (576px - 768px) ===== */
+        @media (min-width: 576px) and (max-width: 767.98px) {
+            .movies-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 16px;
+            }
+            .site-title {
+                font-size: 1.8em;
+            }
+            .movie-poster {
+                height: 190px;
+            }
+            .movie-actions .action-btn {
+                font-size: 0.75em;
+                padding: 5px 6px;
+            }
+        }
+
+        /* ===== 平板竖屏 (768px - 992px) ===== */
+        @media (min-width: 768px) and (max-width: 991.98px) {
+            .movies-grid {
+                grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+                gap: 18px;
+            }
+            .site-title {
+                font-size: 2em;
+            }
+            .filter-panel {
+                padding: 20px;
+            }
+        }
+
+        /* ===== 平板横屏 / 小笔记本 (992px - 1200px) ===== */
+        @media (min-width: 992px) and (max-width: 1199.98px) {
+            .movies-grid {
+                grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            }
+        }
+
+        /* ===== 大屏幕 (> 1200px) ===== */
+        @media (min-width: 1200px) {
+            .movies-grid {
+                grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+<!-- 加载提示（Vue 挂载前显示） -->
+<div id="app-loading" style="display:flex;align-items:center;justify-content:center;height:100vh;color:var(--text-secondary);font-family:sans-serif;flex-direction:column;gap:12px;">
+    <div style="width:40px;height:40px;border:3px solid #e8ede0;border-top-color:#6aab73;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+    <span>加载中...</span>
+</div>
+<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+
+<div id="app" style="display:none;">
+    <div class="container py-2">
+        <!-- 标题 -->
+        <h1 class="site-title">🎬 豆瓣电影 Top 250</h1>
+
+        <!-- 导航 -->
+        <div class="top-nav">
+            <a href="/" class="nav-btn active"><i class="bi bi-film"></i>电影列表</a>
+            <a href="/dashboard" class="nav-btn"><i class="bi bi-bar-chart-line"></i>数据分析</a>
+            <a href="/profile" class="nav-btn"><i class="bi bi-person"></i>个人中心</a>
+        </div>
+
+        <!-- 筛选面板 -->
+        <div class="filter-panel">
+            <div class="row g-3">
+                <!-- 搜索 -->
+                <div class="col-12 col-md-4">
+                    <label class="form-label"><i class="bi bi-search"></i> 搜索</label>
+                    <input type="text" class="form-control" v-model="searchText"
+                           placeholder="标题、导演、演员、类型..." @input="onSearchInput">
+                </div>
+
+                <!-- 排序 -->
+                <div class="col-6 col-md-3">
+                    <label class="form-label"><i class="bi bi-sort-down"></i> 排序</label>
+                    <select class="form-select" v-model="sortField" @change="onFilterChange">
+                        <option value="rank">默认排名</option>
+                        <option value="rating_desc">评分最高</option>
+                        <option value="rating_asc">评分最低</option>
+                        <option value="year_desc">年份最新</option>
+                        <option value="year_asc">年份最旧</option>
+                    </select>
+                </div>
+
+                <!-- 每页数量 -->
+                <div class="col-6 col-md-2">
+                    <label class="form-label"><i class="bi bi-grid"></i> 每页</label>
+                    <select class="form-select" v-model="perPage" @change="onFilterChange">
+                        <option :value="12">12</option>
+                        <option :value="20">20</option>
+                        <option :value="40">40</option>
+                    </select>
+                </div>
+
+                <!-- 重置 -->
+                <div class="col-12 col-md-3 d-flex align-items-end">
+                    <button class="btn w-100" style="background:rgba(106,171,115,0.1);color:var(--text-secondary);border:1px solid var(--card-border);"
+                            @click="resetFilters">
+                        <i class="bi bi-arrow-counterclockwise"></i> 重置筛选
+                    </button>
+                </div>
+
+                <!-- 类型筛选 -->
+                <div class="col-12">
+                    <label class="form-label"><i class="bi bi-tags"></i> 类型筛选</label>
+                    <div class="genre-tags">
+                        <span v-for="g in allGenres" :key="g"
+                              class="genre-tag-btn"
+                              :class="{ active: selectedGenres.includes(g) }"
+                              @click="toggleGenre(g)">
+                            {{ g }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 评分快捷筛选 -->
+                <div class="col-12">
+                    <label class="form-label"><i class="bi bi-star"></i> 评分筛选</label>
+                    <div class="rating-shortcut">
+                        <button class="btn" :class="{ active: ratingFilter === '' }" @click="setRating('')">全部</button>
+                        <button class="btn" :class="{ active: ratingFilter === '8' }" @click="setRating('8')">8分以上</button>
+                        <button class="btn" :class="{ active: ratingFilter === '8.5' }" @click="setRating('8.5')">8.5分以上</button>
+                        <button class="btn" :class="{ active: ratingFilter === '9' }" @click="setRating('9')">9分以上</button>
+                        <button class="btn" :class="{ active: ratingFilter === '9.5' }" @click="setRating('9.5')">9.5分以上</button>
+                    </div>
+                </div>
+
+                <!-- 年份范围 -->
+                <div class="col-12">
+                    <label class="form-label"><i class="bi bi-calendar3"></i> 年份范围</label>
+                    <div class="year-range-display">{{ yearMin }} — {{ yearMax }}</div>
+                    <div class="row g-2 align-items-center">
+                        <div class="col-5">
+                            <input type="range" class="form-range" v-model.number="yearMin"
+                                   :min="1930" :max="yearMax" step="1" @input="onYearChange">
+                        </div>
+                        <div class="col-2 text-center" style="color:var(--text-muted);font-size:0.85em;">至</div>
+                        <div class="col-5">
+                            <input type="range" class="form-range" v-model.number="yearMax"
+                                   :min="yearMin" :max="2025" step="1" @input="onYearChange">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 地区筛选 -->
+                <div class="col-12">
+                    <label class="form-label"><i class="bi bi-geo-alt"></i> 地区筛选</label>
+                    <div class="genre-tags">
+                        <span v-for="r in topRegions" :key="r"
+                              class="genre-tag-btn"
+                              :class="{ active: selectedRegion === r }"
+                              @click="toggleRegion(r)">
+                            {{ r }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 结果统计 -->
+        <div class="result-bar" v-if="!loading && movies.length > 0">
+            <span class="total-count">共找到 <strong>{{ total }}</strong> 部电影</span>
+            <div class="d-flex gap-2 align-items-center">
+                <button class="btn btn-sm" style="background:rgba(232,197,71,0.2);border:1px solid rgba(232,197,71,0.4);color:#a0b0ff;"
+                        @click="exportCSV" title="导出当前结果为 CSV">
+                    <i class="bi bi-download"></i> 导出 CSV
+                </button>
+                <button class="btn btn-sm" style="background:rgba(106,171,115,0.2);border:1px solid rgba(106,171,115,0.4);color:#ff8fa3;"
+                        @click="shareUrl" title="复制当前筛选链接">
+                    <i class="bi bi-share"></i> 分享
+                </button>
+                <span class="total-count">第 {{ page }} / {{ totalPages }} 页</span>
+            </div>
+        </div>
+
+        <!-- 电影网格 -->
+        <div class="movies-grid" v-if="movies.length > 0">
+            <div class="movie-card" v-for="movie in movies" :key="movie.rank">
+                <div class="movie-poster" @click="openDetail(movie)">
+                    <img v-if="movie.poster_url"
+                         :data-src="movie.poster_url"
+                         :alt="movie.title"
+                         class="poster-img lazy-img"
+                         @error="$event.target.style.display='none'"
+                         @load="$event.target.classList.add('loaded')">
+                    <span v-else class="poster-placeholder">🎬</span>
+                    <span class="rank-badge">{{ movie.rank }}</span>
+                    <span class="rating-badge">⭐ {{ movie.rating }}</span>
+                </div>
+                <div class="movie-body" @click="openDetail(movie)">
+                    <div class="movie-title">{{ movie.title }}</div>
+                    <div class="movie-meta">
+                        <span>{{ movie.year }}年</span>
+                        <span>{{ movie.region }}</span>
+                    </div>
+                    <div class="movie-genres">
+                        <span class="genre-pill" v-for="g in movie.genre" :key="g">{{ g }}</span>
+                    </div>
+                    <div class="movie-summary">{{ movie.summary }}</div>
+                </div>
+                <div class="movie-actions">
+                    <button class="action-btn favorite"
+                            :class="{ active: isFavorite(movie.rank) }"
+                            @click.stop="toggleFavorite(movie)">
+                        <i class="bi" :class="isFavorite(movie.rank) ? 'bi-heart-fill' : 'bi-heart'"></i>
+                        {{ isFavorite(movie.rank) ? '已收藏' : '收藏' }}
+                    </button>
+                    <button class="action-btn want"
+                            :class="{ active: getWatchStatus(movie.rank) === 'want' }"
+                            @click.stop="setWatchStatus(movie.rank, 'want')">
+                        <i class="bi bi-bookmark"></i>
+                        想看
+                    </button>
+                    <button class="action-btn watched"
+                            :class="{ active: getWatchStatus(movie.rank) === 'watched' }"
+                            @click.stop="setWatchStatus(movie.rank, 'watched')">
+                        <i class="bi bi-check-circle"></i>
+                        看过
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 加载更多指示器 -->
+        <div class="state-message" v-if="loadingMore">
+            <div class="spinner-border text-danger" role="status"></div>
+            <div>加载更多...</div>
+        </div>
+
+        <!-- 全部加载完毕 -->
+        <div class="state-message" v-if="!loading && !loadingMore && movies.length > 0 && page >= totalPages">
+            <div style="font-size:2em;margin-bottom:8px;">✅</div>
+            <div>已加载全部 {{ total }} 部电影</div>
+        </div>
+
+        <!-- 空状态 -->
+        <div class="state-message" v-if="!loading && !loadingMore && movies.length === 0">
+            <div style="font-size:3em;margin-bottom:12px;">🔍</div>
+            <div>没有找到匹配的电影，试试调整筛选条件</div>
+        </div>
+    </div>
+
+    <!-- 回到顶部按钮 -->
+    <button class="back-to-top" :class="{ show: showBackToTop }" @click="scrollToTop">
+        <i class="bi bi-arrow-up"></i>
+    </button>
+
+    <!-- 电影详情模态框 -->
+    <div class="modal fade" id="movieModal" tabindex="-1" ref="movieModal">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content" v-if="selectedMovie">
+                <div class="modal-header">
+                    <h5 class="modal-title" style="font-weight:700;">{{ selectedMovie.title }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="modal-poster">
+                        <img v-if="selectedMovie.poster_url" :src="selectedMovie.poster_url" :alt="selectedMovie.title" class="modal-poster-img" @error="$event.target.style.display='none'">
+                        <span v-else class="poster-placeholder">🎬</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="detail-rating">⭐ {{ selectedMovie.rating }} 分</span>
+                        <span style="color:var(--text-muted);font-size:0.9em;">Top {{ selectedMovie.rank }}</span>
+                    </div>
+                    <div class="detail-meta">
+                        <span class="detail-meta-item">{{ selectedMovie.year }}年</span>
+                        <span class="detail-meta-item">{{ selectedMovie.region }}</span>
+                        <span class="detail-meta-item" v-if="selectedMovie.sentiment !== undefined">
+                            情感值 {{ selectedMovie.sentiment }}
+                        </span>
+                    </div>
+                    <div class="detail-genres">
+                        <span class="genre-pill" v-for="g in selectedMovie.genre" :key="g">{{ g }}</span>
+                    </div>
+                    <hr style="border-color:rgba(106,171,115,0.1);margin:16px 0;">
+                    <div class="detail-section">
+                        <h6><i class="bi bi-person-video3"></i> 导演</h6>
+                        <p>{{ selectedMovie.director }}</p>
+                    </div>
+                    <div class="detail-section">
+                        <h6><i class="bi bi-people"></i> 主演</h6>
+                        <div class="cast-list">
+                            <span class="cast-item" v-for="c in selectedMovie.cast" :key="c">{{ c }}</span>
+                        </div>
+                    </div>
+                    <div class="detail-section">
+                        <h6><i class="bi bi-chat-quote"></i> 剧情简介</h6>
+                        <p>{{ selectedMovie.summary }}</p>
+                    </div>
+                    <!-- 类似电影推荐 -->
+                    <div class="detail-section similar-movies-section" v-if="similarMovies.length > 0">
+                        <h6><i class="bi bi-collection-play"></i> 类似电影推荐</h6>
+                        <div class="similar-movies-list">
+                            <div class="similar-movie-card" v-for="sm in similarMovies" :key="sm.rank"
+                                 @click="switchToMovie(sm)">
+                                <div class="similar-poster">
+                                    <img v-if="sm.poster_url" :src="sm.poster_url" :alt="sm.title"
+                                         @error="$event.target.style.display='none'">
+                                    <span v-else class="poster-placeholder-sm">🎬</span>
+                                </div>
+                                <div class="similar-info">
+                                    <div class="similar-title">{{ sm.title }}</div>
+                                    <div class="similar-meta">{{ sm.year }} · {{ sm.region }}</div>
+                                    <div class="similar-rating">⭐ {{ sm.rating }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap 5 JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+const { createApp, ref, computed, watch, onMounted, nextTick } = Vue;
+
+createApp({
+    setup() {
+        // 显示 app，隐藏加载提示
+        document.getElementById('app-loading').style.display = 'none';
+        document.getElementById('app').style.display = '';
+        // ===== 数据状态 =====
+        const movies = ref([]);
+        const total = ref(0);
+        const page = ref(1);
+        const perPage = ref(12);
+        const loading = ref(false);      // 首次加载
+        const loadingMore = ref(false);  // 加载更多
+        const selectedMovie = ref(null);
+        const movieModal = ref(null);
+        const similarMovies = ref([]);
+        const allMoviesCache = ref([]); // 缓存所有已加载的电影，用于推荐
+        const showBackToTop = ref(false);
+        let modalInstance = null;
+
+        // ===== 用户数据（localStorage）=====
+        const STORAGE_KEYS = {
+            FAVORITES: 'movie_favorites',
+            WATCH_STATUS: 'movie_watch_status',
+            RECENT: 'movie_recent_views'
+        };
+
+        const favorites = ref(new Set());
+        const watchStatus = ref({});  // {rank: 'want'|'watched'}
+
+        function loadUserData() {
+            try {
+                const fav = JSON.parse(localStorage.getItem(STORAGE_KEYS.FAVORITES) || '[]');
+                favorites.value = new Set(fav);
+                const ws = JSON.parse(localStorage.getItem(STORAGE_KEYS.WATCH_STATUS) || '{}');
+                watchStatus.value = ws;
+            } catch (e) { console.error('加载用户数据失败:', e); }
+        }
+
+        function saveFavorites() {
+            localStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify([...favorites.value]));
+        }
+
+        function saveWatchStatus() {
+            localStorage.setItem(STORAGE_KEYS.WATCH_STATUS, JSON.stringify(watchStatus.value));
+        }
+
+        function isFavorite(rank) {
+            return favorites.value.has(rank);
+        }
+
+        function toggleFavorite(movie) {
+            if (favorites.value.has(movie.rank)) {
+                favorites.value.delete(movie.rank);
+            } else {
+                favorites.value.add(movie.rank);
+                recordRecentView(movie);
+            }
+            saveFavorites();
+        }
+
+        function getWatchStatus(rank) {
+            return watchStatus.value[rank] || '';
+        }
+
+        function setWatchStatus(rank, status) {
+            const current = watchStatus.value[rank];
+            if (current === status) {
+                delete watchStatus.value[rank];
+            } else {
+                watchStatus.value[rank] = status;
+            }
+            saveWatchStatus();
+        }
+
+        function recordRecentView(movie) {
+            try {
+                let recent = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECENT) || '[]');
+                recent = recent.filter(r => r.rank !== movie.rank);
+                recent.unshift({ rank: movie.rank, title: movie.title, year: movie.year, rating: movie.rating });
+                recent = recent.slice(0, 5);
+                localStorage.setItem(STORAGE_KEYS.RECENT, JSON.stringify(recent));
+            } catch (e) { console.error('记录浏览历史失败:', e); }
+        }
+
+        // ===== 筛选状态 =====
+        const searchText = ref('');
+        const selectedGenres = ref([]);
+        const ratingFilter = ref('');
+        const yearMin = ref(1930);
+        const yearMax = ref(2025);
+        const selectedRegion = ref('');
+        const sortField = ref('rank');
+
+        // ===== 防抖定时器 =====
+        let debounceTimer = null;
+
+        // ===== 静态数据 =====
+        const allGenres = [
+            '剧情', '喜剧', '动作', '爱情', '科幻', '动画',
+            '悬疑', '惊悚', '恐怖', '犯罪', '冒险', '奇幻',
+            '战争', '传记', '历史', '古装', '家庭', '同性',
+            '音乐', '歌舞', '纪录片', '西部', '运动', '黑色电影'
+        ];
+
+        const topRegions = ['美国', '英国', '日本', '中国香港', '中国大陆'];
+
+        // ===== 计算属性 =====
+        const totalPages = computed(() => Math.max(1, Math.ceil(total.value / perPage.value)));
+
+        const visiblePages = computed(() => {
+            const tp = totalPages.value;
+            const cp = page.value;
+            const pages = [];
+            if (tp <= 7) {
+                for (let i = 1; i <= tp; i++) pages.push(i);
+            } else {
+                pages.push(1);
+                if (cp > 3) pages.push('...');
+                for (let i = Math.max(2, cp - 1); i <= Math.min(tp - 1, cp + 1); i++) {
+                    pages.push(i);
+                }
+                if (cp < tp - 2) pages.push('...');
+                pages.push(tp);
+            }
+            return pages;
+        });
+
+        // ===== API 请求 =====
+        async function fetchMovies(append = false) {
+            if (append) {
+                loadingMore.value = true;
+            } else {
+                loading.value = true;
+            }
+            try {
+                const params = new URLSearchParams();
+
+                if (searchText.value) params.append('search', searchText.value);
+                if (selectedGenres.value.length > 0) params.append('genre', selectedGenres.value[0]);
+                if (ratingFilter.value) params.append('rating_min', ratingFilter.value);
+                params.append('year_min', yearMin.value);
+                params.append('year_max', yearMax.value);
+                params.append('page', page.value);
+                params.append('per_page', perPage.value);
+
+                // 解析排序
+                const [sort, order] = sortField.value.split('_');
+                params.append('sort', sort);
+                params.append('order', order || 'asc');
+
+                const resp = await fetch(`/api/movies?${params.toString()}`);
+                const data = await resp.json();
+
+                // 客户端二次筛选（评分和地区）
+                let filtered = data.data || [];
+                if (ratingFilter.value) {
+                    filtered = filtered.filter(m => m.rating >= parseFloat(ratingFilter.value));
+                }
+                if (selectedRegion.value) {
+                    filtered = filtered.filter(m => m.region.includes(selectedRegion.value));
+                }
+
+                if (append) {
+                    // 追加模式：去重合并
+                    const existingRanks = new Set(movies.value.map(m => m.rank));
+                    const newMovies = filtered.filter(m => !existingRanks.has(m.rank));
+                    movies.value.push(...newMovies);
+                } else {
+                    movies.value = filtered;
+                }
+                total.value = data.total;
+
+                // 更新全量电影缓存（用于推荐）
+                const existingRanksCache = new Set(allMoviesCache.value.map(m => m.rank));
+                filtered.forEach(m => {
+                    if (!existingRanksCache.has(m.rank)) {
+                        allMoviesCache.value.push(m);
+                        existingRanksCache.add(m.rank);
+                    }
+                });
+
+                // 更新 URL 参数
+                updateUrlParams();
+
+                // 初始化懒加载
+                initLazyLoad();
+            } catch (e) {
+                console.error('请求失败:', e);
+                if (!append) {
+                    movies.value = [];
+                    total.value = 0;
+                }
+            } finally {
+                loading.value = false;
+                loadingMore.value = false;
+            }
+        }
+
+        // ===== 无限滚动（节流优化） =====
+        let scrollTicking = false;
+        function onScroll() {
+            if (!scrollTicking) {
+                window.requestAnimationFrame(() => {
+                    const scrollTop = window.scrollY || document.documentElement.scrollTop;
+                    const scrollHeight = document.documentElement.scrollHeight;
+                    const clientHeight = window.innerHeight;
+
+                    // 回到顶部按钮显示控制
+                    showBackToTop.value = scrollTop > 400;
+
+                    // 滚动到底部加载更多
+                    if (!loading.value && !loadingMore.value && page.value < totalPages.value) {
+                        if (scrollTop + clientHeight >= scrollHeight - 200) {
+                            page.value++;
+                            fetchMovies(true);
+                        }
+                    }
+                    scrollTicking = false;
+                });
+                scrollTicking = true;
+            }
+        }
+
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ===== URL 同步 =====
+        function updateUrlParams() {
+            const params = new URLSearchParams();
+            if (searchText.value) params.set('search', searchText.value);
+            if (selectedGenres.value.length > 0) params.set('genre', selectedGenres.value[0]);
+            if (ratingFilter.value) params.set('rating_min', ratingFilter.value);
+            if (yearMin.value !== 1930) params.set('year_min', yearMin.value);
+            if (yearMax.value !== 2025) params.set('year_max', yearMax.value);
+            if (selectedRegion.value) params.set('region', selectedRegion.value);
+            if (sortField.value !== 'rank') params.set('sort', sortField.value);
+            if (perPage.value !== 12) params.set('per_page', perPage.value);
+            if (page.value > 1) params.set('page', page.value);
+
+            const query = params.toString();
+            const newUrl = query ? '?' + query : window.location.pathname;
+            window.history.replaceState({}, '', newUrl);
+        }
+
+        function initFromUrl() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('search')) searchText.value = urlParams.get('search');
+            if (urlParams.has('genre')) selectedGenres.value = [urlParams.get('genre')];
+            if (urlParams.has('rating_min')) ratingFilter.value = urlParams.get('rating_min');
+            if (urlParams.has('year_min')) yearMin.value = parseInt(urlParams.get('year_min'));
+            if (urlParams.has('year_max')) yearMax.value = parseInt(urlParams.get('year_max'));
+            if (urlParams.has('region')) selectedRegion.value = urlParams.get('region');
+            if (urlParams.has('sort')) sortField.value = urlParams.get('sort');
+            if (urlParams.has('per_page')) perPage.value = parseInt(urlParams.get('per_page'));
+            if (urlParams.has('page')) page.value = parseInt(urlParams.get('page'));
+        }
+
+        // ===== Toast 提示 =====
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'rgba(40,167,69,0.9)' : 'rgba(220,53,69,0.9)';
+            toast.style.cssText = `
+                position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+                background: ${bgColor}; color: #fff; padding: 10px 24px; border-radius: 8px;
+                font-size: 0.9em; z-index: 9999; box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+                animation: fadeInDown 0.3s ease;
+            `;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 2000);
+        }
+
+        // ===== CSV 导出 =====
+        function exportCSV() {
+            if (movies.value.length === 0) {
+                showToast('没有可导出的数据', 'error');
+                return;
+            }
+            const headers = ['排名', '标题', '年份', '地区', '类型', '评分', '导演', '演员'];
+            const rows = movies.value.map(m => [
+                m.rank,
+                m.title,
+                m.year,
+                m.region,
+                (m.genre || []).join('/'),
+                m.rating,
+                m.director,
+                (m.cast || []).join('/')
+            ]);
+
+            // BOM for Excel UTF-8
+            let csv = '\uFEFF' + headers.join(',') + '\n';
+            rows.forEach(row => {
+                const escaped = row.map(cell => {
+                    const s = String(cell || '');
+                    if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+                        return '"' + s.replace(/"/g, '""') + '"';
+                    }
+                    return s;
+                });
+                csv += escaped.join(',') + '\n';
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            const timestamp = new Date().toISOString().slice(0, 10);
+            link.download = `豆瓣电影Top250_${timestamp}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+            showToast('CSV 导出成功');
+        }
+
+        // ===== 分享链接 =====
+        function shareUrl() {
+            const url = window.location.href;
+            navigator.clipboard.writeText(url).then(() => {
+                showToast('链接已复制到剪贴板');
+            }).catch(() => {
+                // Fallback
+                const textarea = document.createElement('textarea');
+                textarea.value = url;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showToast('链接已复制到剪贴板');
+            });
+        }
+
+        // ===== 事件处理 =====
+        function onSearchInput() {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+                page.value = 1;
+                fetchMovies();
+            }, 500);
+        }
+
+        function onFilterChange() {
+            page.value = 1;
+            fetchMovies();
+        }
+
+        function onYearChange() {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+                page.value = 1;
+                fetchMovies();
+            }, 300);
+        }
+
+        function toggleGenre(genre) {
+            const idx = selectedGenres.value.indexOf(genre);
+            if (idx >= 0) {
+                selectedGenres.value.splice(idx, 1);
+            } else {
+                selectedGenres.value = [genre]; // 单选
+            }
+            page.value = 1;
+            fetchMovies();
+        }
+
+        function setRating(val) {
+            ratingFilter.value = val;
+            page.value = 1;
+            fetchMovies();
+        }
+
+        function toggleRegion(region) {
+            selectedRegion.value = selectedRegion.value === region ? '' : region;
+            page.value = 1;
+            fetchMovies();
+        }
+
+        function goPage(p) {
+            if (p < 1 || p > totalPages.value) return;
+            page.value = p;
+            fetchMovies();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetFilters() {
+            searchText.value = '';
+            selectedGenres.value = [];
+            ratingFilter.value = '';
+            yearMin.value = 1930;
+            yearMax.value = 2025;
+            selectedRegion.value = '';
+            sortField.value = 'rank';
+            perPage.value = 12;
+            page.value = 1;
+            fetchMovies();
+        }
+
+        function openDetail(movie) {
+            recordRecentView(movie);
+            selectedMovie.value = movie;
+            getSimilarMovies(movie);
+            nextTick(() => {
+                if (!modalInstance) {
+                    modalInstance = new bootstrap.Modal(movieModal.value);
+                }
+                modalInstance.show();
+            });
+        }
+
+        // ===== 类似电影推荐 =====
+        function getSimilarMovies(movie) {
+            if (!movie || !movie.genre) {
+                similarMovies.value = [];
+                return;
+            }
+            // 从全量缓存中查找类似电影
+            const genres = movie.genre || [];
+            const pool = allMoviesCache.value.length > 1 ? allMoviesCache.value : movies.value;
+            const candidates = pool.filter(m =>
+                m.rank !== movie.rank &&
+                m.genre &&
+                m.genre.some(g => genres.includes(g))
+            );
+
+            // 计算相似度分数：类型重叠数 + 评分接近度 + 年份接近度
+            const scored = candidates.map(m => {
+                const genreOverlap = m.genre.filter(g => genres.includes(g)).length;
+                const ratingDiff = Math.abs(m.rating - movie.rating);
+                const yearDiff = Math.abs(m.year - movie.year);
+                const score = genreOverlap * 10 - ratingDiff * 2 - yearDiff * 0.1;
+                return { ...m, _score: score };
+            });
+
+            scored.sort((a, b) => b._score - a._score);
+            similarMovies.value = scored.slice(0, 6);
+        }
+
+        function switchToMovie(movie) {
+            selectedMovie.value = movie;
+            getSimilarMovies(movie);
+            // 滚动模态框到顶部
+            const modalBody = document.querySelector('#movieModal .modal-body');
+            if (modalBody) modalBody.scrollTop = 0;
+        }
+
+        // ===== 懒加载观察器 =====
+        let lazyObserver = null;
+
+        function initLazyLoad() {
+            if (lazyObserver) lazyObserver.disconnect();
+
+            lazyObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const img = entry.target;
+                        const src = img.getAttribute('data-src');
+                        if (src) {
+                            img.src = src;
+                            img.removeAttribute('data-src');
+                        }
+                        lazyObserver.unobserve(img);
+                    }
+                });
+            }, {
+                rootMargin: '100px 0px',
+                threshold: 0.01
+            });
+
+            // 观察所有懒加载图片
+            nextTick(() => {
+                document.querySelectorAll('.lazy-img[data-src]').forEach(img => {
+                    lazyObserver.observe(img);
+                });
+            });
+        }
+
+        // ===== 初始化 =====
+        onMounted(() => {
+            loadUserData();
+
+            // 从 URL 参数初始化筛选条件
+            initFromUrl();
+
+            fetchMovies();
+            window.addEventListener('scroll', onScroll);
+
+            // 注册 Service Worker
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/static/sw.js')
+                    .then((reg) => console.log('[SW] 注册成功:', reg.scope))
+                    .catch((err) => console.log('[SW] 注册失败:', err));
+            }
+        });
+
+        return {
+            movies, total, page, perPage, loading, loadingMore,
+            totalPages, showBackToTop,
+            searchText, selectedGenres, ratingFilter,
+            yearMin, yearMax, selectedRegion, sortField,
+            allGenres, topRegions,
+            selectedMovie, movieModal, similarMovies,
+            isFavorite, toggleFavorite, getWatchStatus, setWatchStatus,
+            onSearchInput, onFilterChange, onYearChange,
+            toggleGenre, setRating, toggleRegion,
+            scrollToTop, resetFilters, openDetail, switchToMovie,
+            exportCSV, shareUrl
+        };
+    }
+}).mount('#app');
+</script>
+</body>
+</html>
+

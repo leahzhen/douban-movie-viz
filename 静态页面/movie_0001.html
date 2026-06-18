@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>肖申克的救赎 - 豆瓣电影</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #F5F7F4;
+            min-height: 100vh;
+            color: #333333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .back-link {
+            display: inline-block;
+            color: #7A9E6E;
+            text-decoration: none;
+            margin-bottom: 20px;
+            padding: 8px 16px;
+            border: 1px solid #7A9E6E;
+            border-radius: 20px;
+            transition: all 0.3s;
+        }
+        .back-link:hover {
+            background: #7A9E6E;
+            color: #fff;
+        }
+        .movie-header {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+        .poster {
+            width: 100%;
+            border-radius: 15px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        }
+        .movie-info h1 {
+            font-size: 2.5em;
+            margin-bottom: 15px;
+            color: #333333;
+        }
+        .rating {
+            font-size: 2em;
+            color: #E4A11B;
+            margin-bottom: 10px;
+        }
+        .meta {
+            color: #666666;
+            line-height: 2;
+        }
+        .meta span {
+            margin-right: 20px;
+        }
+        .summary {
+            margin: 20px 0;
+            padding: 20px;
+            background: #F8F9F8;
+            border-radius: 15px;
+            line-height: 1.8;
+        }
+        .keywords {
+            margin-top: 15px;
+        }
+        .keyword-tag {
+            display: inline-block;
+            padding: 5px 12px;
+            margin: 5px;
+            background: #E8F0E6;
+            border: 1px solid #7A9E6E;
+            border-radius: 20px;
+            font-size: 0.85em;
+            color: #7A9E6E;
+        }
+        .section {
+            margin: 40px 0;
+            padding: 30px;
+            background: #FFFFFF;
+            border-radius: 15px;
+            border: 1px solid #E0E0E0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .section h2 {
+            margin-bottom: 20px;
+            color: #7A9E6E;
+        }
+        .reviews-list {
+            display: grid;
+            gap: 15px;
+        }
+        .review-card {
+            padding: 20px;
+            background: #F8F9F8;
+            border-radius: 10px;
+        }
+        .review-author {
+            color: #7A9E6E;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .review-rating {
+            color: #E4A11B;
+        }
+        .review-content {
+            color: #666666;
+            line-height: 1.6;
+            margin-top: 10px;
+        }
+        .recommendations {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+        }
+        .rec-card {
+            background: #FFFFFF;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            transition: transform 0.3s, background 0.3s;
+            text-decoration: none;
+            color: inherit;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .rec-card:hover {
+            transform: translateY(-3px);
+            background: #F8F9F8;
+        }
+        .rec-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #333333;
+        }
+        .rec-meta {
+            font-size: 0.85em;
+            color: #666666;
+        }
+        .rec-similarity {
+            color: #7A9E6E;
+            font-size: 0.8em;
+            margin-top: 5px;
+        }
+        .action-btn {
+            padding: 8px 18px;
+            border-radius: 20px;
+            border: 1px solid #E0E0E0;
+            background: #FFFFFF;
+            color: #999999;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9em;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .action-btn:hover {
+            border-color: #7A9E6E;
+            color: #7A9E6E;
+        }
+        .action-btn.active-fav {
+            background: #E4A11B;
+            border-color: #E4A11B;
+            color: #fff;
+        }
+        .action-btn.active-want {
+            background: #7A9E6E;
+            border-color: #7A9E6E;
+            color: #fff;
+        }
+        .action-btn.active-watched {
+            background: #A8B4C4;
+            border-color: #A8B4C4;
+            color: #fff;
+        }
+        #sentiment-chart {
+            width: 100%;
+            height: 400px;
+        }
+        /* ========== 响应式适配 ========== */
+        
+        /* 手机端 (< 576px) */
+        @media (max-width: 575.98px) {
+            .movie-detail-layout { flex-direction: column !important; }
+            .movie-poster-container { max-width: 280px; margin: 0 auto 20px; }
+            .movie-poster-container img { width: 100% !important; height: auto !important; }
+            .movie-info h1 { font-size: 1.4em !important; }
+            .movie-meta { font-size: 0.85em !important; }
+            .section-card { padding: 15px !important; }
+            .keyword-tag { font-size: 0.78em !important; padding: 4px 10px !important; }
+            .review-card { padding: 12px !important; }
+            .rec-card { padding: 10px !important; }
+            .action-btns { flex-wrap: wrap; }
+            .action-btns .btn { font-size: 0.85em; padding: 6px 12px; }
+            .back-link { font-size: 0.9em; }
+            footer { font-size: 0.78em; }
+        }
+        
+        /* 平板端 (576px - 991.98px) */
+        @media (min-width: 576px) and (max-width: 991.98px) {
+            .movie-poster-container img { max-width: 260px !important; }
+            .movie-info h1 { font-size: 1.6em !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="./index.html" class="back-link">&larr; 返回列表</a>
+
+        <!-- 用户操作按钮 -->
+        <div class="user-actions" style="margin-bottom:20px; display:flex; gap:12px; flex-wrap:wrap;">
+            <button class="action-btn btn-favorite-detail" id="btn-fav" onclick="toggleFavoriteDetail()">
+                <i class="bi bi-heart"></i> <span>收藏</span>
+            </button>
+            <button class="action-btn btn-want-detail" id="btn-want" onclick="toggleStatusDetail('want')">
+                <i class="bi bi-bookmark"></i> <span>想看</span>
+            </button>
+            <button class="action-btn btn-watched-detail" id="btn-watched" onclick="toggleStatusDetail('watched')">
+                <i class="bi bi-check-circle"></i> <span>看过</span>
+            </button>
+        </div>
+
+        <div class="movie-header">
+            <div>
+                <img src="posters/0001_肖申克的救赎.jpg" alt="肖申克的救赎" class="poster" onerror="this.src='https://via.placeholder.com/300x420/F5F7F4/999?text=No+Poster'">
+            </div>
+            <div class="movie-info">
+                <h1>肖申克的救赎</h1>
+                <div class="rating">&star; 9.7</div>
+                <div class="meta">
+                    <span>年份: 1994</span>
+                    <span>评分人数: 3294975</span><br>
+                    <span>地区: 美国</span>
+                    <span>类型: 犯罪, 剧情</span><br>
+                    <span>上映日期: 1994-09-10</span>
+                </div>
+                <div class="summary">
+                    <h3>剧情简介</h3>
+                    <p>一场谋杀案使银行家安迪（蒂姆•罗宾斯 Tim Robbins 饰）蒙冤入狱，谋杀妻子及其情人的指控将囚禁他终生。在肖申克监狱的首次现身就让监狱“大哥”瑞德（摩根•弗里曼 Morgan Freeman 饰）对他另眼相看。瑞德帮助他搞到一把石锤和一幅女明星海报，两人渐成患难之交。很快，安迪在监狱里大显其才，担当监狱图书管理员，并利用自己的金融知识帮助监狱官避税，引起了典狱长的注意，被招致麾下帮助典狱长洗黑钱。偶然一次，他得知一名新入狱的小偷能够作证帮他洗脱谋杀罪。燃起一丝希望的安迪找到了典狱长，希望他能帮自己翻案。阴险伪善的狱长假装答应安迪，背后却派人杀死小偷，让他唯一能合法出狱的希望泯灭。沮丧的安迪并没有绝望，在一个电闪雷鸣的风雨夜，一场暗藏几十年的越狱计划让他自我救赎，重获自由！老朋友瑞德在他的鼓舞和帮助下，也勇敢地奔向自由。
+                                        
+                                    　　本片获得1995年奥斯...</p>
+                    <div class="keywords">
+                        
+                        <span class="keyword-tag"></span>
+                        
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>情感分析</h2>
+            <p>情感得分: <strong style="color: #7A9E6E;">1.0</strong></p>
+            <div id="sentiment-chart"></div>
+        </div>
+
+        <div class="section">
+            <h2>电影评分与情感对比</h2>
+            <p>水平堆叠柱状图 &mdash; 颜色根据情感得分区分：莫兰迪棕(消极)、莫兰迪米(中性)、莫兰迪绿(积极)</p>
+            <div id="bar-chart" style="width:100%; height:600px;"></div>
+        </div>
+
+        
+        <div class="section">
+            <h2>精选短评</h2>
+            <div class="reviews-list">
+                <div class="review-item"><div class="review-text">{'author': '如小果', 'rating': 5, 'content': '恐惧让你沦为囚犯，希望让你重获自由。——《肖申克的救赎》'}</div></div><div class="review-item"><div class="review-text">{'author': '犀牛', 'rating': 5, 'content': '当年的奥斯卡颁奖礼上，被如日中天的《阿甘正传》掩盖了它的光彩，而随着时间的推移，这部电影在越来越多的人们心中的地位已超越了《阿甘》。每当现实令我疲惫得产生无力感，翻出这张碟，就重获力量。毫无疑问，本片位列男人必看的电影前三名！回顾那一段经典台词：“有的人的羽翼是如此光辉，即使世界上最黑暗的牢狱，也无法长久地将他围困！”'}</div></div><div class="review-item"><div class="review-text">{'author': '小易甫', 'rating': 3, 'content': '在我的心目中,它一直都是最被高估的电影。'}</div></div><div class="review-item"><div class="review-text">{'author': '文泽尔', 'rating': 4, 'content': '人的生命不过是从一个洞穴通往另一个世界..然后在那个世界的雨中继续颤抖.i hope'}</div></div><div class="review-item"><div class="review-text">{'author': '711|湯不餓', 'rating': 5, 'content': '策划了19年的私奔……'}</div></div>
+            </div>
+        </div>
+        
+
+        
+        <div class="section">
+            <h2>相似推荐</h2>
+            <div class="recommendations">
+                
+            </div>
+        </div>
+        
+    </div>
+
+    <script>
+        // ========== 情感分析饼图 ==========
+        Promise.resolve({json: () => Promise.resolve({categories: ['积极', '中性', '消极'], counts: [500, 300, 255]})})
+            .then(res => res.json())
+            .then(data => {
+                const chart = echarts.init(document.getElementById('sentiment-chart'));
+                const option = {
+                    backgroundColor: 'transparent',
+                    tooltip: { trigger: 'item' },
+                    legend: {
+                        orient: 'vertical',
+                        left: 'left',
+                        textStyle: { color: '#333333' }
+                    },
+                    series: [{
+                        name: '情感分布',
+                        type: 'pie',
+                        radius: ['40%', '70%'],
+                        avoidLabelOverlap: false,
+                        itemStyle: {
+                            borderRadius: 10,
+                            borderColor: '#FFFFFF',
+                            borderWidth: 2
+                        },
+                        label: {
+                            show: true,
+                            formatter: '{b}: {c} ({d}%)',
+                            color: '#333333'
+                        },
+                        data: [
+                            { value: data.counts[0], name: data.categories[0], itemStyle: { color: '#8FA68E' } },
+                            { value: data.counts[1], name: data.categories[1], itemStyle: { color: '#C4B8A8' } },
+                            { value: data.counts[2], name: data.categories[2], itemStyle: { color: '#B8A89A' } }
+                        ]
+                    }]
+                };
+                chart.setOption(option);
+                window.addEventListener('resize', () => chart.resize());
+            })
+            .catch(err => {
+                document.getElementById('sentiment-chart').innerHTML = '<p style="text-align:center;color:#999999;">加载图表失败</p>';
+            });
+
+        // ========== 用户功能：localStorage ==========
+        const MOVIE_RANK = '1';
+        const MOVIE_TITLE = '肖申克的救赎';
+        const MOVIE_POSTER = 'posters/0001_肖申克的救赎.jpg';
+
+        const LS_KEYS = {
+            FAVORITES: 'movie_favorites',
+            STATUSES: 'movie_statuses',
+            RECENT: 'movie_recent'
+        };
+
+        function getFavorites() {
+            try { return JSON.parse(localStorage.getItem(LS_KEYS.FAVORITES)) || {}; }
+            catch(e) { return {}; }
+        }
+        function saveFavorites(data) { localStorage.setItem(LS_KEYS.FAVORITES, JSON.stringify(data)); }
+        function getStatuses() {
+            try { return JSON.parse(localStorage.getItem(LS_KEYS.STATUSES)) || {}; }
+            catch(e) { return {}; }
+        }
+        function saveStatuses(data) { localStorage.setItem(LS_KEYS.STATUSES, JSON.stringify(data)); }
+        function getRecent() {
+            try { return JSON.parse(localStorage.getItem(LS_KEYS.RECENT)) || []; }
+            catch(e) { return []; }
+        }
+        function saveRecent(data) { localStorage.setItem(LS_KEYS.RECENT, JSON.stringify(data.slice(0, 10))); }
+
+        function toggleFavoriteDetail() {
+            const btn = document.getElementById('btn-fav');
+            const favorites = getFavorites();
+            if (favorites[MOVIE_RANK]) {
+                delete favorites[MOVIE_RANK];
+                btn.classList.remove('active-fav');
+                btn.querySelector('span').textContent = '收藏';
+            } else {
+                favorites[MOVIE_RANK] = { title: MOVIE_TITLE, addedAt: new Date().toISOString() };
+                btn.classList.add('active-fav');
+                btn.querySelector('span').textContent = '已收藏';
+            }
+            saveFavorites(favorites);
+        }
+
+        function toggleStatusDetail(status) {
+            const btnWant = document.getElementById('btn-want');
+            const btnWatched = document.getElementById('btn-watched');
+            const statuses = getStatuses();
+            const current = statuses[MOVIE_RANK];
+
+            // 重置UI
+            btnWant.classList.remove('active-want');
+            btnWatched.classList.remove('active-watched');
+            btnWant.querySelector('span').textContent = '想看';
+            btnWatched.querySelector('span').textContent = '看过';
+
+            if (current === status) {
+                delete statuses[MOVIE_RANK];
+            } else {
+                statuses[MOVIE_RANK] = status;
+                if (status === 'want') {
+                    btnWant.classList.add('active-want');
+                    btnWant.querySelector('span').textContent = '已想看';
+                } else {
+                    btnWatched.classList.add('active-watched');
+                    btnWatched.querySelector('span').textContent = '已看过';
+                }
+            }
+            saveStatuses(statuses);
+        }
+
+        function initUserButtons() {
+            const favorites = getFavorites();
+            const statuses = getStatuses();
+
+            if (favorites[MOVIE_RANK]) {
+                const btn = document.getElementById('btn-fav');
+                btn.classList.add('active-fav');
+                btn.querySelector('span').textContent = '已收藏';
+            }
+            if (statuses[MOVIE_RANK] === 'want') {
+                const btn = document.getElementById('btn-want');
+                btn.classList.add('active-want');
+                btn.querySelector('span').textContent = '已想看';
+            }
+            if (statuses[MOVIE_RANK] === 'watched') {
+                const btn = document.getElementById('btn-watched');
+                btn.classList.add('active-watched');
+                btn.querySelector('span').textContent = '已看过';
+            }
+        }
+
+        function recordRecent() {
+            let recent = getRecent();
+            // 移除已存在的相同电影
+            recent = recent.filter(m => String(m.rank) !== String(MOVIE_RANK));
+            // 添加到开头
+            recent.unshift({ rank: MOVIE_RANK, title: MOVIE_TITLE, poster: MOVIE_POSTER, time: new Date().toISOString() });
+            saveRecent(recent);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initUserButtons();
+            recordRecent();
+        });
+
+        // ========== 水平堆叠柱状图（评分 vs 情感） ==========
+        Promise.resolve({json: () => Promise.resolve({movies: []})})
+            .then(res => res.json())
+            .then(data => {
+                const barChart = echarts.init(document.getElementById('bar-chart'));
+                const movies = data.movies; // [{title, rating, sentiment_score}, ...]
+                // 按评分降序排列，取前30部
+                movies.sort((a, b) => b.rating - a.rating);
+                const top = movies.slice(0, 30);
+
+                // Y轴：电影名称
+                const yNames = top.map(m => m.title).reverse();
+                // X轴：评分值
+                const ratings = top.map(m => m.rating).reverse();
+                // 情感得分
+                const sentiments = top.map(m => m.sentiment_score).reverse();
+
+                // 根据情感得分决定颜色（莫兰迪色系）
+                const barColors = sentiments.map(s => {
+                    if (s < 0.4) return '#B8A89A';   // 消极 - 莫兰迪棕
+                    if (s <= 0.6) return '#C4B8A8';   // 中性 - 莫兰迪米
+                    return '#8FA68E';                 // 积极 - 莫兰迪绿
+                });
+
+                const option = {
+                    backgroundColor: 'transparent',
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: { type: 'shadow' },
+                        formatter: function(params) {
+                            const p = params[0];
+                            const idx = p.dataIndex;
+                            const sentiment = sentiments[idx];
+                            let label = '消极';
+                            if (sentiment > 0.6) label = '积极';
+                            else if (sentiment >= 0.4) label = '中性';
+                            return `<strong>${p.name}</strong><br/>` +
+                                   `评分: ${p.value}<br/>` +
+                                   `情感得分: ${sentiment.toFixed(4)} (${label})`;
+                        }
+                    },
+                    grid: {
+                        left: '15%',
+                        right: '8%',
+                        top: '3%',
+                        bottom: '5%'
+                    },
+                    xAxis: {
+                        type: 'value',
+                        name: '评分',
+                        nameTextStyle: { color: '#666666' },
+                        axisLabel: { color: '#666666' },
+                        splitLine: { lineStyle: { color: 'rgba(0,0,0,0.06)' } },
+                        max: 10
+                    },
+                    yAxis: {
+                        type: 'category',
+                        data: yNames,
+                        axisLabel: {
+                            color: '#666666',
+                            fontSize: 11,
+                            width: 120,
+                            overflow: 'truncate'
+                        },
+                        axisTick: { show: false }
+                    },
+                    series: [{
+                        name: '评分',
+                        type: 'bar',
+                        data: ratings.map((val, i) => ({
+                            value: val,
+                            itemStyle: { color: barColors[i] }
+                        })),
+                        barWidth: '60%',
+                        label: {
+                            show: true,
+                            position: 'right',
+                            color: '#666666',
+                            fontSize: 11,
+                            formatter: '{c}'
+                        },
+                        itemStyle: {
+                            borderRadius: [0, 4, 4, 0]
+                        }
+                    }],
+                    // 视觉映射图例
+                    visualMap: {
+                        show: true,
+                        orient: 'horizontal',
+                        right: 10,
+                        bottom: 0,
+                        itemWidth: 15,
+                        itemHeight: 120,
+                        text: ['积极', '中性', '消极'],
+                        textStyle: { color: '#666666', fontSize: 12 },
+                        pieces: [
+                            { lte: 0.4, color: '#B8A89A', label: '消极(<0.4)' },
+                            { gt: 0.4, lte: 0.6, color: '#C4B8A8', label: '中性(0.4-0.6)' },
+                            { gt: 0.6, color: '#8FA68E', label: '积极(>0.6)' }
+                        ]
+                    }
+                };
+                barChart.setOption(option);
+                window.addEventListener('resize', () => barChart.resize());
+            })
+            .catch(err => {
+                document.getElementById('bar-chart').innerHTML = '<p style="text-align:center;color:#999999;">加载柱状图失败</p>';
+            });
+    </script>
+</body>
+</html>

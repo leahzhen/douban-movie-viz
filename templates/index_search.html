@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>豆瓣电影 Top 250 - 增强版</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .navbar {
+            background: rgba(255, 255, 255, 0.95) !important;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .navbar-brand {
+            font-weight: bold;
+            color: #667eea !important;
+            font-size: 1.5rem;
+        }
+        
+        .hero-section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px 20px;
+            margin: 30px 0;
+            text-align: center;
+            color: white;
+        }
+        
+        .hero-section h1 {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .stats-cards {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px 30px;
+            border-radius: 15px;
+            text-align: center;
+            min-width: 150px;
+        }
+        
+        .stat-card h3 {
+            color: #667eea;
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 0;
+        }
+        
+        .stat-card p {
+            color: #666;
+            margin: 5px 0 0 0;
+            font-size: 0.9rem;
+        }
+        
+        /* 搜索框样式 */
+        .search-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            margin: 30px auto;
+            max-width: 800px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .search-box {
+            position: relative;
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 15px 50px 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            transition: all 0.3s;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .search-btn {
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .search-btn:hover {
+            transform: translateY(-50%) scale(1.1);
+        }
+        
+        .filter-tags {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+            justify-content: center;
+        }
+        
+        .filter-tag {
+            padding: 8px 16px;
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+        
+        .filter-tag:hover,
+        .filter-tag.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .movie-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+            height: 100%;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .movie-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.3);
+        }
+        
+        .movie-info {
+            padding: 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .movie-rank {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            width: 35px;
+            height: 35px;
+            line-height: 35px;
+            text-align: center;
+            border-radius: 50%;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .movie-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .info-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .info-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        
+        .badge-year {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .badge-region {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+        
+        .badge-genre {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+        
+        .director-cast {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .movie-rating {
+            display: inline-flex;
+            align-items: center;
+            background: #ff6b6b;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.95rem;
+        }
+        
+        .movie-rating i {
+            margin-right: 5px;
+        }
+        
+        .movie-sentiment {
+            display: inline-flex;
+            align-items: center;
+            background: #4ecdc4;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            margin-left: 8px;
+        }
+        
+        .card-link {
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        .card-link:hover {
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            color: white;
+        }
+        
+        .no-results i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+        
+        footer {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 30px 0;
+            margin-top: 50px;
+            text-align: center;
+            color: #666;
+        }
+        
+        @media (max-width: 768px) {
+            .hero-section h1 {
+                font-size: 2rem;
+            }
+            
+            .stats-cards {
+                gap: 15px;
+            }
+            
+            .stat-card {
+                min-width: 120px;
+                padding: 15px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-light sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-film"></i> 豆瓣电影 Top 250
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">
+                            <i class="bi bi-house-door"></i> 首页
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/search">
+                            <i class="bi bi-search"></i> 搜索版
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/sentiment-dashboard">
+                            <i class="bi bi-graph-up"></i> 情感分析
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/wordcloud">
+                            <i class="bi bi-cloud"></i> 关键词词云
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Hero区域 -->
+        <div class="hero-section">
+            <h1><i class="bi bi-star-fill"></i> 豆瓣电影 Top 250</h1>
+            <p class="lead">增强版 - 支持搜索和筛选</p>
+            
+            <div class="stats-cards">
+                <div class="stat-card">
+                    <h3>{{ movies|length }}</h3>
+                    <p>电影总数</p>
+                </div>
+                <div class="stat-card">
+                    <h3>{{ "%.2f"|format(movies|map(attribute='rating')|list|average) }}</h3>
+                    <p>平均评分</p>
+                </div>
+                <div class="stat-card">
+                    <h3>{{ "%.2f"|format(movies|map(attribute='Sentiment-score')|list|average) }}</h3>
+                    <p>平均情感分</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 搜索框 -->
+        <div class="search-container">
+            <div class="search-box">
+                <input type="text" 
+                       class="search-input" 
+                       id="searchInput" 
+                       placeholder="搜索电影名称、导演、演员、类型、年份..."
+                       onkeyup="filterMovies()">
+                <button class="search-btn" onclick="filterMovies()">
+                    <i class="bi bi-search"></i>
+                </button>
+            </div>
+            
+            <!-- 快速筛选标签 -->
+            <div class="filter-tags">
+                <span class="filter-tag active" onclick="filterByGenre('all')">全部</span>
+                <span class="filter-tag" onclick="filterByGenre('剧情')">剧情</span>
+                <span class="filter-tag" onclick="filterByGenre('爱情')">爱情</span>
+                <span class="filter-tag" onclick="filterByGenre('动画')">动画</span>
+                <span class="filter-tag" onclick="filterByGenre('科幻')">科幻</span>
+                <span class="filter-tag" onclick="filterByGenre('悬疑')">悬疑</span>
+                <span class="filter-tag" onclick="filterByGenre('犯罪')">犯罪</span>
+            </div>
+        </div>
+
+        <!-- 电影卡片网格 -->
+        <div class="row g-4" id="moviesContainer">
+            {% for movie in movies %}
+            <div class="col-lg-4 col-md-6 col-sm-12 movie-item" 
+                 data-title="{{ movie.title }}"
+                 data-director="{{ movie.director_cast }}"
+                 data-genre="{{ movie.genre }}"
+                 data-year="{{ movie.year }}"
+                 data-region="{{ movie.region }}">
+                <a href="/movie/{{ movie.rank }}" class="card-link">
+                    <div class="movie-card">
+                        <!-- 电影信息 -->
+                        <div class="movie-info">
+                            <div class="movie-rank">{{ movie.rank }}</div>
+                            <div class="movie-title">{{ movie.title }}</div>
+                            
+                            <!-- 独立信息板块 -->
+                            <div class="info-badges">
+                                <span class="info-badge badge-year">
+                                    <i class="bi bi-calendar"></i> {{ movie.year }}
+                                </span>
+                                <span class="info-badge badge-region">
+                                    <i class="bi bi-geo-alt"></i> {{ movie.region }}
+                                </span>
+                                <span class="info-badge badge-genre">
+                                    <i class="bi bi-tags"></i> {{ movie.genre }}
+                                </span>
+                            </div>
+                            
+                            <!-- 导演与主演 -->
+                            <div class="director-cast">
+                                <i class="bi bi-person"></i> {{ movie.director_cast }}
+                            </div>
+                            
+                            <div class="mt-auto">
+                                <span class="movie-rating">
+                                    <i class="bi bi-star-fill"></i> {{ movie.rating }}
+                                </span>
+                                <span class="movie-sentiment">
+                                    <i class="bi bi-heart"></i> {{ "%.2f"|format(movie['Sentiment-score']) }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <!-- 无结果提示 -->
+        <div id="noResults" class="no-results" style="display: none;">
+            <i class="bi bi-search"></i>
+            <h3>未找到匹配的电影</h3>
+            <p>请尝试其他搜索关键词</p>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer>
+        <div class="container">
+            <p class="mb-0">
+                <i class="bi bi-heart-fill text-danger"></i> 
+                基于 Flask + Bootstrap 5 + JavaScript 构建
+            </p>
+            <p class="mb-0 mt-2">
+                <small>数据来源: 豆瓣电影 Top 250 | 支持实时搜索和筛选</small>
+            </p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        let currentFilter = 'all';
+        
+        // 搜索过滤函数
+        function filterMovies() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const movies = document.querySelectorAll('.movie-item');
+            let visibleCount = 0;
+            
+            movies.forEach(movie => {
+                const title = movie.dataset.title.toLowerCase();
+                const director = movie.dataset.director.toLowerCase();
+                const genre = movie.dataset.genre.toLowerCase();
+                const year = movie.dataset.year.toLowerCase();
+                const region = movie.dataset.region.toLowerCase();
+                
+                // 检查是否匹配搜索词
+                const matchesSearch = title.includes(searchTerm) || 
+                                     director.includes(searchTerm) ||
+                                     genre.includes(searchTerm) ||
+                                     year.includes(searchTerm) ||
+                                     region.includes(searchTerm);
+                
+                // 检查是否匹配类型筛选
+                const matchesGenre = currentFilter === 'all' || genre.includes(currentFilter);
+                
+                if (matchesSearch && matchesGenre) {
+                    movie.style.display = 'block';
+                    visibleCount++;
+                } else {
+                    movie.style.display = 'none';
+                }
+            });
+            
+            // 显示/隐藏无结果提示
+            document.getElementById('noResults').style.display = visibleCount === 0 ? 'block' : 'none';
+        }
+        
+        // 按类型筛选
+        function filterByGenre(genre) {
+            currentFilter = genre;
+            
+            // 更新标签状态
+            document.querySelectorAll('.filter-tag').forEach(tag => {
+                tag.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // 重新过滤
+            filterMovies();
+        }
+    </script>
+</body>
+</html>

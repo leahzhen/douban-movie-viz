@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>豆瓣电影数据可视化</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #F5F7F4;
+            color: #333333;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        .navbar {
+            background-color: #FFFFFF !important;
+            border-bottom: 1px solid #E0E0E0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .navbar-brand { font-weight: 700; font-size: 1.3em; color: #7A9E6E !important; }
+        .nav-link { color: #666666 !important; transition: color 0.3s; }
+        .nav-link:hover, .nav-link.active { color: #7A9E6E !important; }
+
+        .hero-section {
+            background: #F5F7F4;
+            padding: 50px 0 30px;
+            text-align: center;
+        }
+        .hero-section h1 {
+            font-size: 2.5em;
+            font-weight: 700;
+            color: #7A9E6E;
+            margin-bottom: 8px;
+        }
+        .hero-section p { color: #999999; font-size: 1.1em; }
+
+        /* 筛选栏 */
+        .filter-bar {
+            background: #FFFFFF;
+            border: 1px solid #E0E0E0;
+            border-radius: 12px;
+            padding: 20px 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .filter-bar .form-control,
+        .filter-bar .form-select {
+            background: #FFFFFF;
+            border: 1px solid #E0E0E0;
+            color: #333333;
+            font-size: 0.9em;
+        }
+        .filter-bar .form-control:focus,
+        .filter-bar .form-select:focus {
+            background: #FFFFFF;
+            border-color: #7A9E6E;
+            color: #333333;
+            box-shadow: 0 0 0 2px rgba(122,158,110,0.25);
+        }
+        .filter-bar .form-control::placeholder { color: #999999; }
+        .filter-bar label {
+            color: #666666;
+            font-size: 0.82em;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .btn-filter-search {
+            background: #7A9E6E;
+            border: none;
+            color: #fff;
+            padding: 8px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .btn-filter-search:hover { background: #6b8c60; color: #fff; }
+        .btn-filter-reset {
+            background: transparent;
+            border: 1px solid #E0E0E0;
+            color: #666666;
+            padding: 8px 16px;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        .btn-filter-reset:hover { border-color: #7A9E6E; color: #7A9E6E; }
+
+        /* 类型标签按钮 */
+        .genre-tags-wrapper {
+            margin-bottom: 16px;
+        }
+        .genre-tags-wrapper label {
+            color: #666666;
+            font-size: 0.82em;
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: block;
+        }
+        .genre-tags-scroll {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            max-height: 120px;
+            overflow-y: auto;
+            padding: 4px 0;
+        }
+        .genre-tag-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 16px;
+            border-radius: 20px;
+            border: none;
+            font-size: 0.85em;
+            cursor: pointer;
+            transition: all 0.25s;
+            background: #F0F0F0;
+            color: #666666;
+            white-space: nowrap;
+        }
+        .genre-tag-btn:hover {
+            background: #E8F0E6;
+            color: #666666;
+        }
+        .genre-tag-btn.active {
+            background: #7A9E6E;
+            color: #FFFFFF;
+        }
+
+        /* 工具栏 */
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .toolbar .result-count {
+            color: #666666;
+            font-size: 0.9em;
+        }
+        .toolbar .result-count strong {
+            color: #7A9E6E;
+        }
+        .toolbar-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .btn-tool {
+            background: #FFFFFF;
+            border: 1px solid #E0E0E0;
+            color: #666666;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 0.85em;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+        .btn-tool:hover {
+            border-color: #7A9E6E;
+            color: #7A9E6E;
+        }
+        .btn-tool.copied {
+            border-color: #7A9E6E;
+            color: #7A9E6E;
+        }
+
+        /* 分页 */
+        .pagination-wrapper {
+            display: flex;
+            justify-content: center;
+            margin: 30px 0;
+        }
+        .pagination .page-link {
+            background: #FFFFFF;
+            border: 1px solid #E0E0E0;
+            color: #666666;
+        }
+        .pagination .page-link:hover {
+            background: #F5F7F4;
+            border-color: #7A9E6E;
+            color: #7A9E6E;
+        }
+        .pagination .page-item.active .page-link {
+            background: #7A9E6E;
+            border-color: #7A9E6E;
+            color: #fff;
+        }
+        .pagination .page-item.disabled .page-link {
+            background: #FFFFFF;
+            color: #999999;
+        }
+
+        /* 统计卡片 */
+        .stat-card {
+            background-color: #FFFFFF;
+            border: 1px solid #E0E0E0;
+            border-radius: 12px;
+            padding: 25px 20px;
+            text-align: center;
+            transition: transform 0.3s, border-color 0.3s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .stat-card:hover { transform: translateY(-3px); border-color: #7A9E6E; }
+        .stat-card .stat-number { font-size: 2.2em; font-weight: 700; color: #7A9E6E; line-height: 1.2; }
+        .stat-card .stat-label { color: #999999; font-size: 0.9em; margin-top: 5px; }
+
+        /* 电影卡片 */
+        .movie-card {
+            background-color: #FFFFFF;
+            border: 1px solid #E0E0E0;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+            text-decoration: none;
+            color: inherit;
+            height: 100%;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .movie-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 30px rgba(122,158,110,0.15);
+            border-color: #7A9E6E;
+        }
+        .movie-poster-wrapper { position: relative; overflow: hidden; height: 320px; }
+        .movie-poster {
+            width: 100%; height: 100%; object-fit: cover;
+            background-color: #F5F7F4; transition: transform 0.4s;
+        }
+        .movie-card:hover .movie-poster { transform: scale(1.05); }
+        .movie-rating-badge {
+            position: absolute; top: 10px; right: 10px;
+            background: #E4A11B;
+            color: #FFFFFF; font-weight: 700;
+            padding: 4px 10px; border-radius: 20px; font-size: 0.85em;
+        }
+        .movie-year-badge {
+            position: absolute; top: 10px; left: 10px;
+            background: #7A9E6E; color: #FFFFFF;
+            padding: 3px 10px; border-radius: 20px; font-size: 0.8em; font-weight: 600;
+        }
+        .movie-card-body { padding: 15px; }
+        .movie-title {
+            font-weight: 600; font-size: 1em; color: #333333;
+            margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .movie-genre { font-size: 0.82em; color: #999999; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* 收藏按钮 */
+        .btn-favorite {
+            position: absolute; bottom: 10px; right: 10px;
+            background: rgba(255,255,255,0.85); backdrop-filter: blur(4px);
+            border: none; color: #999999; width: 36px; height: 36px;
+            border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; cursor: pointer; transition: all 0.3s; z-index: 10;
+        }
+        .btn-favorite:hover { background: #7A9E6E; color: #FFFFFF; transform: scale(1.1); }
+        .btn-favorite.active { background: #E4A11B; color: #FFFFFF; }
+        .btn-favorite.active i::before { content: "\f415"; }
+
+        /* 状态按钮 */
+        .status-btns { display: flex; gap: 6px; }
+        .btn-status {
+            flex: 1; padding: 4px 8px; border: 1px solid #E0E0E0;
+            background: transparent; color: #999999; border-radius: 6px;
+            font-size: 0.78em; cursor: pointer; transition: all 0.3s;
+        }
+        .btn-status:hover { border-color: #7A9E6E; color: #7A9E6E; }
+        .btn-status.active-want { background: rgba(122,158,110,0.15); border-color: #7A9E6E; color: #7A9E6E; }
+        .btn-status.active-watched { background: rgba(228,161,27,0.15); border-color: #E4A11B; color: #E4A11B; }
+
+        /* 最近浏览 */
+        .recent-section {
+            background: #FFFFFF; border: 1px solid #E0E0E0;
+            border-radius: 12px; padding: 20px; margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .recent-section h3 { font-size: 1.1em; color: #7A9E6E; margin-bottom: 15px; }
+        .recent-list { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 10px; }
+        .recent-item { flex-shrink: 0; width: 100px; text-align: center; cursor: pointer; text-decoration: none; color: inherit; }
+        .recent-item img { width: 100px; height: 140px; object-fit: cover; border-radius: 8px; background: #F5F7F4; }
+        .recent-item .recent-title {
+            font-size: 0.75em; color: #333333; margin-top: 6px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        /* 加载动画 */
+        .loading-spinner {
+            text-align: center; padding: 60px; color: #999999;
+        }
+        .loading-spinner .spinner-border { width: 3rem; height: 3rem; color: #7A9E6E; }
+
+        /* Toast 提示 */
+        .toast-container {
+            position: fixed; top: 80px; right: 20px; z-index: 9999;
+        }
+        .custom-toast {
+            background: #FFFFFF; border: 1px solid #7A9E6E; color: #7A9E6E;
+            padding: 12px 20px; border-radius: 10px; font-size: 0.9em;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            animation: slideIn 0.3s ease, fadeOut 0.3s ease 2s forwards;
+        }
+        @keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+        footer {
+            background-color: #FFFFFF; border-top: 1px solid #E0E0E0;
+            padding: 20px 0; text-align: center; color: #999999;
+            font-size: 0.85em; margin-top: 60px;
+        }
+        /* 双滑块年份选择器 */
+        .year-slider-container {
+            padding: 4px 0;
+        }
+        .year-slider-values {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+            font-weight: 600;
+            color: #7A9E6E;
+        }
+        .year-separator {
+            color: #999999;
+        }
+        .dual-range-slider {
+            position: relative;
+            height: 6px;
+            margin: 0 10px;
+        }
+        .slider-track {
+            position: absolute;
+            height: 100%;
+            border-radius: 3px;
+            background: #E0E0E0;
+            width: 100%;
+        }
+        .dual-range-slider .range-input {
+            position: absolute;
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            pointer-events: none;
+            top: 0;
+            margin: 0;
+            padding: 0;
+        }
+        .dual-range-slider .range-input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #7A9E6E;
+            border: 3px solid #FFFFFF;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            cursor: pointer;
+            pointer-events: all;
+            position: relative;
+            z-index: 2;
+            transition: transform 0.15s;
+        }
+        .dual-range-slider .range-input::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        .dual-range-slider .range-input::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #7A9E6E;
+            border: 3px solid #FFFFFF;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            cursor: pointer;
+            pointer-events: all;
+            position: relative;
+            z-index: 2;
+        }
+        /* ========== 响应式适配 ========== */
+        
+        /* 手机端 (< 576px) */
+        @media (max-width: 575.98px) {
+            .hero-section { padding: 30px 0 20px; }
+            .hero-section h1 { font-size: 1.6em; }
+            .hero-section p { font-size: 0.95em; }
+            
+            .filter-bar { padding: 15px; border-radius: 8px; }
+            .genre-tags-scroll { max-height: 100px; gap: 6px; }
+            .genre-tag-btn { padding: 5px 12px; font-size: 0.8em; }
+            
+            .movie-poster-wrapper { height: 240px; }
+            .movie-card-body { padding: 10px; }
+            .movie-title { font-size: 0.9em; }
+            .movie-genre { font-size: 0.75em; }
+            .movie-rating-badge { font-size: 0.78em; padding: 3px 8px; }
+            .movie-year-badge { font-size: 0.72em; padding: 2px 8px; }
+            .btn-favorite { width: 30px; height: 30px; bottom: 8px; right: 8px; }
+            .status-btns { gap: 4px; }
+            .btn-status { font-size: 0.72em; padding: 3px 6px; }
+            
+            .toolbar { flex-direction: column; align-items: flex-start; }
+            .toolbar-actions { width: 100%; }
+            .toolbar-actions .btn-tool { flex: 1; justify-content: center; }
+            
+            .recent-item { width: 80px; }
+            .recent-item img { width: 80px; height: 112px; }
+            .recent-item .recent-title { font-size: 0.7em; }
+            
+            .pagination .page-link { font-size: 0.85em; padding: 6px 10px; }
+            
+            .custom-toast { font-size: 0.85em; padding: 10px 15px; }
+            .toast-container { right: 10px; left: 10px; }
+            
+            footer { font-size: 0.78em; padding: 15px 0; }
+        }
+        
+        /* 平板端 (576px - 991.98px) */
+        @media (min-width: 576px) and (max-width: 991.98px) {
+            .hero-section h1 { font-size: 2em; }
+            .movie-poster-wrapper { height: 280px; }
+            .genre-tags-scroll { max-height: 110px; }
+        }
+        
+        /* 大屏PC端 (>= 1400px) */
+        @media (min-width: 1400px) {
+            .hero-section h1 { font-size: 2.8em; }
+            .movie-poster-wrapper { height: 360px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-light sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="/"><i class="bi bi-film me-2"></i>豆瓣电影可视化</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link active" href="/"><i class="bi bi-grid-3x3-gap-fill me-1"></i>电影列表</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/dashboard"><i class="bi bi-speedometer2 me-1"></i>数据仪表盘</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/profile"><i class="bi bi-person-circle me-1"></i>个人中心</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 英雄区域 -->
+    <section class="hero-section">
+        <div class="container">
+            <h1>豆瓣电影数据可视化</h1>
+            <p>探索 {{ total }} 部经典电影的数据洞察与情感分析</p>
+        </div>
+    </section>
+
+    <div class="container">
+
+        <!-- 筛选栏 -->
+        <div class="filter-bar">
+            <!-- 类型标签按钮 -->
+            <div class="genre-tags-wrapper">
+                <label><i class="bi bi-tag me-1"></i>电影类型</label>
+                <div class="genre-tags-scroll" id="genre-tags-container"></div>
+            </div>
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3 col-sm-6">
+                    <label><i class="bi bi-search me-1"></i>关键词搜索</label>
+                    <input type="text" class="form-control" id="filter-keyword" placeholder="输入电影名称...">
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <label><i class="bi bi-calendar-range me-1"></i>年份范围</label>
+                    <div class="year-slider-container">
+                        <div class="year-slider-values">
+                            <span id="year-min-label">1921</span>
+                            <span class="year-separator">—</span>
+                            <span id="year-max-label">2026</span>
+                        </div>
+                        <div class="dual-range-slider" id="year-slider">
+                            <div class="slider-track" id="slider-track"></div>
+                            <input type="range" class="range-input" id="year-min-input" min="1921" max="2026" value="1921">
+                            <input type="range" class="range-input" id="year-max-input" min="1921" max="2026" value="2026">
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-6">
+                    <label><i class="bi bi-star me-1"></i>最低评分</label>
+                    <input type="number" class="form-control" id="filter-min-rating" min="0" max="10" step="0.1" value="0">
+                </div>
+                <div class="col-md-5 col-sm-12">
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-filter-search flex-grow-1" onclick="applyFilters()">
+                            <i class="bi bi-funnel me-1"></i>筛选
+                        </button>
+                        <button class="btn btn-filter-reset" onclick="resetFilters()">
+                            <i class="bi bi-x-circle"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 工具栏：结果数 + 导出/分享 -->
+        <div class="toolbar">
+            <div class="result-count">
+                共找到 <strong id="result-count">{{ total }}</strong> 部电影
+            </div>
+            <div class="toolbar-actions">
+                <a class="btn-tool" id="btn-export" href="#" onclick="exportCSV(event)">
+                    <i class="bi bi-download"></i> 导出 CSV
+                </a>
+                <button class="btn-tool" id="btn-share" onclick="shareURL()">
+                    <i class="bi bi-share"></i> 分享
+                </button>
+            </div>
+        </div>
+
+        <!-- 最近浏览 -->
+        <div class="recent-section" id="recent-section" style="display:none;">
+            <h3><i class="bi bi-clock-history me-2"></i>最近浏览</h3>
+            <div class="recent-list" id="recent-list"></div>
+        </div>
+
+        <!-- 电影卡片网格 -->
+        <div id="movie-grid">
+            <div class="row g-4" id="movie-container">
+                {% for movie in movies %}
+                <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+                    <a href="/movie/{{ movie.rank }}" class="movie-card d-block">
+                        <div class="movie-poster-wrapper">
+                            <img src="{{ movie.poster }}" alt="{{ movie.title }}" class="movie-poster"
+                                 onerror="this.src='https://via.placeholder.com/300x420/F5F7F4/999?text=No+Poster'">
+                            <span class="movie-rating-badge"><i class="bi bi-star-fill"></i> {{ movie.rating }}</span>
+                            <span class="movie-year-badge">{{ movie.year }}</span>
+                            <button class="btn-favorite" data-rank="{{ movie.rank }}" data-title="{{ movie.title }}" onclick="event.preventDefault(); toggleFavorite(this);">
+                                <i class="bi bi-heart"></i>
+                            </button>
+                        </div>
+                        <div class="movie-card-body">
+                            <div class="movie-title">{{ movie.title }}</div>
+                            <div class="movie-genre">{{ movie.genre }}</div>
+                            <div class="status-btns mt-2">
+                                <button class="btn-status btn-want" data-rank="{{ movie.rank }}" data-status="want" onclick="event.preventDefault(); toggleStatus(this);">想看</button>
+                                <button class="btn-status btn-watched" data-rank="{{ movie.rank }}" data-status="watched" onclick="event.preventDefault(); toggleStatus(this);">看过</button>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- 分页 -->
+            <div class="pagination-wrapper" id="pagination-wrapper" style="display:none;">
+                <nav>
+                    <ul class="pagination" id="pagination"></ul>
+                </nav>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Toast 容器 -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <footer>
+        <div class="container">
+            <p>豆瓣电影数据可视化 &copy; 2026 | 基础编程期末作业</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // ========== 全局状态 ==========
+        let currentPage = 1;
+        const perPage = 50;
+        let filterMeta = { genres: [], years: [] };
+
+        // 24种影片类型
+        const ALL_GENRES = ['剧情','喜剧','动作','爱情','科幻','动画','悬疑','惊悚','恐怖','犯罪','冒险','奇幻','战争','传记','历史','古装','家庭','同性','音乐','歌舞','纪录片','西部','运动','黑色电影'];
+
+        // 当前选中的类型
+        let selectedGenre = '';
+
+        // ========== URL 参数管理 ==========
+        function getURLParams() {
+            const params = new URLSearchParams(window.location.search);
+            return {
+                keyword: params.get('keyword') || '',
+                genre: params.get('genre') || '',
+                year: params.get('year') || '',
+                year_min: params.get('year_min') || '',
+                year_max: params.get('year_max') || '',
+                min_rating: params.get('min_rating') || '0',
+                page: params.get('page') || '1',
+            };
+        }
+
+        function setURLParams(params) {
+            const url = new URL(window.location);
+            // 清除所有搜索参数
+            url.search = '';
+            // 只设置有值的参数
+            Object.entries(params).forEach(([k, v]) => {
+                if (v && v !== '' && v !== '0' && k !== 'page') {
+                    url.searchParams.set(k, v);
+                } else if (k === 'page' && v && v !== '' && v !== '1') {
+                    url.searchParams.set(k, v);
+                }
+            });
+            window.history.replaceState({}, '', url);
+        }
+
+        function getFilterValues() {
+            const yearMin = document.getElementById('year-min-input').value;
+            const yearMax = document.getElementById('year-max-input').value;
+            const allYears = filterMeta.years;
+            const isFullRange = (parseInt(yearMin) <= Math.min(...allYears) && parseInt(yearMax) >= Math.max(...allYears));
+            return {
+                keyword: document.getElementById('filter-keyword').value.trim(),
+                genre: selectedGenre,
+                year: isFullRange ? '' : '',
+                year_min: isFullRange ? '' : yearMin,
+                year_max: isFullRange ? '' : yearMax,
+                min_rating: document.getElementById('filter-min-rating').value,
+            };
+        }
+
+        // ========== 类型标签按钮 ==========
+        function renderGenreTags() {
+            const container = document.getElementById('genre-tags-container');
+            container.innerHTML = ALL_GENRES.map(g => {
+                const isActive = selectedGenre === g ? ' active' : '';
+                return `<button class="genre-tag-btn${isActive}" data-genre="${g}" onclick="toggleGenreTag(this)">${g}</button>`;
+            }).join('');
+        }
+
+        function toggleGenreTag(btn) {
+            const genre = btn.dataset.genre;
+            if (selectedGenre === genre) {
+                // 取消选中
+                selectedGenre = '';
+                btn.classList.remove('active');
+            } else {
+                // 取消之前选中的
+                document.querySelectorAll('.genre-tag-btn.active').forEach(b => b.classList.remove('active'));
+                // 选中当前
+                selectedGenre = genre;
+                btn.classList.add('active');
+            }
+            applyFilters(1);
+        }
+
+        function setGenreTagActive(genre) {
+            selectedGenre = genre;
+            document.querySelectorAll('.genre-tag-btn').forEach(btn => {
+                if (btn.dataset.genre === genre) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        // ========== 筛选功能 ==========
+        function applyFilters(page) {
+            page = page || 1;
+            currentPage = page;
+            const filters = getFilterValues();
+
+            // 更新 URL（不含 page）
+            setURLParams({ ...filters, page: page > 1 ? String(page) : '' });
+
+            // 更新结果计数
+            document.getElementById('result-count').textContent = '...';
+
+            // 构建查询参数
+            const params = new URLSearchParams();
+            if (filters.keyword) params.set('keyword', filters.keyword);
+            if (filters.genre) params.set('genre', filters.genre);
+            if (filters.year) params.set('year', filters.year);
+            if (filters.year_min) params.set('year_min', filters.year_min);
+            if (filters.year_max) params.set('year_max', filters.year_max);
+            if (filters.min_rating && filters.min_rating !== '0') params.set('min_rating', filters.min_rating);
+            params.set('page', page);
+            params.set('per_page', perPage);
+
+            // 显示加载
+            document.getElementById('movie-container').innerHTML = `
+                <div class="col-12 loading-spinner">
+                    <div class="spinner-border" role="status"></div>
+                    <p class="mt-3">正在搜索...</p>
+                </div>`;
+
+            fetch(`/api/search?${params.toString()}`)
+                .then(res => res.json())
+                .then(data => {
+                    renderMovies(data.movies);
+                    document.getElementById('result-count').textContent = data.total;
+                    renderPagination(data.page, data.total_pages);
+                    // 重新初始化用户按钮状态
+                    initUserButtons();
+                })
+                .catch(err => {
+                    document.getElementById('movie-container').innerHTML = `
+                        <div class="col-12 text-center" style="padding:60px; color:#E4A11B;">
+                            <i class="bi bi-exclamation-triangle" style="font-size:3em;"></i>
+                            <p class="mt-3">加载失败，请稍后重试</p>
+                        </div>`;
+                });
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-keyword').value = '';
+            document.getElementById('year-min-input').value = document.getElementById('year-min-input').min;
+            document.getElementById('year-max-input').value = document.getElementById('year-max-input').max;
+            document.getElementById('year-min-label').textContent = document.getElementById('year-min-input').min;
+            document.getElementById('year-max-label').textContent = document.getElementById('year-max-input').max;
+            updateSliderTrack();
+            document.getElementById('filter-min-rating').value = '0';
+            // 重置类型标签按钮
+            selectedGenre = '';
+            document.querySelectorAll('.genre-tag-btn.active').forEach(b => b.classList.remove('active'));
+            setURLParams({});
+            applyFilters(1);
+        }
+
+        // ========== 渲染电影卡片 ==========
+        function renderMovies(movies) {
+            const container = document.getElementById('movie-container');
+            if (!movies.length) {
+                container.innerHTML = `
+                    <div class="col-12 text-center" style="padding:60px; color:#999999;">
+                        <i class="bi bi-film" style="font-size:3em;"></i>
+                        <p class="mt-3">没有找到匹配的电影</p>
+                        <button class="btn btn-filter-search mt-2" onclick="resetFilters()">清除筛选</button>
+                    </div>`;
+                return;
+            }
+            container.innerHTML = movies.map(m => `
+                <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+                    <a href="/movie/${m.rank}" class="movie-card d-block">
+                        <div class="movie-poster-wrapper">
+                            <img src="${m.poster}" alt="${m.title}" class="movie-poster"
+                                 onerror="this.src='https://via.placeholder.com/300x420/F5F7F4/999?text=No+Poster'">
+                            <span class="movie-rating-badge"><i class="bi bi-star-fill"></i> ${m.rating}</span>
+                            <span class="movie-year-badge">${m.year}</span>
+                            <button class="btn-favorite" data-rank="${m.rank}" data-title="${m.title}" onclick="event.preventDefault(); toggleFavorite(this);">
+                                <i class="bi bi-heart"></i>
+                            </button>
+                        </div>
+                        <div class="movie-card-body">
+                            <div class="movie-title">${m.title}</div>
+                            <div class="movie-genre">${m.genre}</div>
+                            <div class="status-btns mt-2">
+                                <button class="btn-status btn-want" data-rank="${m.rank}" data-status="want" onclick="event.preventDefault(); toggleStatus(this);">想看</button>
+                                <button class="btn-status btn-watched" data-rank="${m.rank}" data-status="watched" onclick="event.preventDefault(); toggleStatus(this);">看过</button>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            `).join('');
+        }
+
+        // ========== 分页 ==========
+        function renderPagination(current, totalPages) {
+            const wrapper = document.getElementById('pagination-wrapper');
+            const ul = document.getElementById('pagination');
+            if (totalPages <= 1) { wrapper.style.display = 'none'; return; }
+            wrapper.style.display = 'block';
+
+            let html = '';
+            // 上一页
+            html += `<li class="page-item ${current <= 1 ? 'disabled' : ''}">
+                <a class="page-link" href="#" onclick="applyFilters(${current - 1}); return false;">&laquo;</a></li>`;
+
+            // 页码
+            const range = getPageRange(current, totalPages);
+            range.forEach(p => {
+                if (p === '...') {
+                    html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+                } else {
+                    html += `<li class="page-item ${p === current ? 'active' : ''}">
+                        <a class="page-link" href="#" onclick="applyFilters(${p}); return false;">${p}</a></li>`;
+                }
+            });
+
+            // 下一页
+            html += `<li class="page-item ${current >= totalPages ? 'disabled' : ''}">
+                <a class="page-link" href="#" onclick="applyFilters(${current + 1}); return false;">&raquo;</a></li>`;
+
+            ul.innerHTML = html;
+        }
+
+        function getPageRange(current, total) {
+            if (total <= 7) return Array.from({length: total}, (_, i) => i + 1);
+            const pages = [];
+            pages.push(1);
+            if (current > 3) pages.push('...');
+            for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) {
+                pages.push(i);
+            }
+            if (current < total - 2) pages.push('...');
+            pages.push(total);
+            return pages;
+        }
+
+        // ========== 导出 CSV ==========
+        function exportCSV(e) {
+            e.preventDefault();
+            const filters = getFilterValues();
+            const params = new URLSearchParams();
+            if (filters.keyword) params.set('keyword', filters.keyword);
+            if (filters.genre) params.set('genre', filters.genre);
+            if (filters.year) params.set('year', filters.year);
+            if (filters.year_min) params.set('year_min', filters.year_min);
+            if (filters.year_max) params.set('year_max', filters.year_max);
+            if (filters.min_rating && filters.min_rating !== '0') params.set('min_rating', filters.min_rating);
+
+            window.location.href = `/api/export_csv?${params.toString()}`;
+            showToast('CSV 文件已开始下载');
+        }
+
+        // ========== 分享按钮 ==========
+        function shareURL() {
+            const url = window.location.href;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(() => {
+                    showToast('链接已复制到剪贴板');
+                    const btn = document.getElementById('btn-share');
+                    btn.classList.add('copied');
+                    btn.innerHTML = '<i class="bi bi-check-lg"></i> 已复制';
+                    setTimeout(() => {
+                        btn.classList.remove('copied');
+                        btn.innerHTML = '<i class="bi bi-share"></i> 分享';
+                    }, 2000);
+                }).catch(() => fallbackCopy(url));
+            } else {
+                fallbackCopy(url);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('链接已复制到剪贴板');
+            } catch(e) {
+                showToast('复制失败，请手动复制地址栏链接');
+            }
+            document.body.removeChild(ta);
+        }
+
+        // ========== Toast 提示 ==========
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'custom-toast';
+            toast.innerHTML = `<i class="bi bi-check-circle me-2"></i>${msg}`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 2500);
+        }
+
+        // ========== localStorage 工具函数 ==========
+        const LS_KEYS = { FAVORITES: 'movie_favorites', STATUSES: 'movie_statuses', RECENT: 'movie_recent' };
+        function getFavorites() { try { return JSON.parse(localStorage.getItem(LS_KEYS.FAVORITES)) || {}; } catch(e) { return {}; } }
+        function saveFavorites(data) { localStorage.setItem(LS_KEYS.FAVORITES, JSON.stringify(data)); }
+        function getStatuses() { try { return JSON.parse(localStorage.getItem(LS_KEYS.STATUSES)) || {}; } catch(e) { return {}; } }
+        function saveStatuses(data) { localStorage.setItem(LS_KEYS.STATUSES, JSON.stringify(data)); }
+        function getRecent() { try { return JSON.parse(localStorage.getItem(LS_KEYS.RECENT)) || []; } catch(e) { return []; } }
+        function saveRecent(data) { localStorage.setItem(LS_KEYS.RECENT, JSON.stringify(data.slice(0, 10))); }
+
+        // ========== 收藏功能 ==========
+        function toggleFavorite(btn) {
+            const rank = btn.dataset.rank;
+            const title = btn.dataset.title;
+            const favorites = getFavorites();
+            if (favorites[rank]) {
+                delete favorites[rank];
+                btn.classList.remove('active');
+                btn.querySelector('i').classList.replace('bi-heart-fill', 'bi-heart');
+            } else {
+                favorites[rank] = { title: title, addedAt: new Date().toISOString() };
+                btn.classList.add('active');
+                btn.querySelector('i').classList.replace('bi-heart', 'bi-heart-fill');
+            }
+            saveFavorites(favorites);
+        }
+
+        // ========== 想看/看过 状态 ==========
+        function toggleStatus(btn) {
+            const rank = btn.dataset.rank;
+            const status = btn.dataset.status;
+            const statuses = getStatuses();
+            const current = statuses[rank];
+            const card = btn.closest('.movie-card');
+            card.querySelectorAll('.btn-status').forEach(b => b.classList.remove('active-want', 'active-watched'));
+            if (current === status) {
+                delete statuses[rank];
+            } else {
+                statuses[rank] = status;
+                btn.classList.add(status === 'want' ? 'active-want' : 'active-watched');
+            }
+            saveStatuses(statuses);
+        }
+
+        // ========== 初始化按钮状态 ==========
+        function initUserButtons() {
+            const favorites = getFavorites();
+            const statuses = getStatuses();
+            document.querySelectorAll('.btn-favorite').forEach(btn => {
+                const rank = btn.dataset.rank;
+                if (favorites[rank]) {
+                    btn.classList.add('active');
+                    const icon = btn.querySelector('i');
+                    if (icon.classList.contains('bi-heart')) icon.classList.replace('bi-heart', 'bi-heart-fill');
+                }
+            });
+            document.querySelectorAll('.btn-status').forEach(btn => {
+                const rank = btn.dataset.rank;
+                const status = btn.dataset.status;
+                if (statuses[rank] === status) btn.classList.add(status === 'want' ? 'active-want' : 'active-watched');
+            });
+        }
+
+        // ========== 最近浏览 ==========
+        function renderRecent() {
+            const recent = getRecent();
+            const section = document.getElementById('recent-section');
+            const list = document.getElementById('recent-list');
+            if (!recent.length) { section.style.display = 'none'; return; }
+            section.style.display = 'block';
+            list.innerHTML = recent.map(m => `
+                <a href="/movie/${m.rank}" class="recent-item">
+                    <img src="${m.poster}" alt="${m.title}" onerror="this.src='https://via.placeholder.com/100x140/F5F7F4/999?text=No+Poster'">
+                    <div class="recent-title">${m.title}</div>
+                </a>
+            `).join('');
+        }
+
+        // ========== 加载筛选元数据 ==========
+        function loadFilterMeta() {
+            fetch('/api/filter_meta')
+                .then(res => res.json())
+                .then(data => {
+                    filterMeta = data;
+                    // 渲染24个类型标签按钮
+                    renderGenreTags();
+                    // 设置年份滑块范围
+                    const yearMinInput = document.getElementById('year-min-input');
+                    const yearMaxInput = document.getElementById('year-max-input');
+                    const minYear = Math.min(...data.years);
+                    const maxYear = Math.max(...data.years);
+                    yearMinInput.min = minYear;
+                    yearMinInput.max = maxYear;
+                    yearMinInput.value = minYear;
+                    yearMaxInput.min = minYear;
+                    yearMaxInput.max = maxYear;
+                    yearMaxInput.value = maxYear;
+                    document.getElementById('year-min-label').textContent = minYear;
+                    document.getElementById('year-max-label').textContent = maxYear;
+                    updateSliderTrack();
+                });
+        }
+
+        // ========== 双滑块年份选择器 ==========
+        function updateSliderTrack() {
+            const minInput = document.getElementById('year-min-input');
+            const maxInput = document.getElementById('year-max-input');
+            const min = parseInt(minInput.min);
+            const max = parseInt(minInput.max);
+            const valMin = parseInt(minInput.value);
+            const valMax = parseInt(maxInput.value);
+            const leftPercent = ((valMin - min) / (max - min)) * 100;
+            const rightPercent = ((valMax - min) / (max - min)) * 100;
+            const track = document.getElementById('slider-track');
+            track.style.background = `linear-gradient(to right, #E0E0E0 ${leftPercent}%, #7A9E6E ${leftPercent}%, #7A9E6E ${rightPercent}%, #E0E0E0 ${rightPercent}%)`;
+        }
+
+        document.getElementById('year-min-input').addEventListener('input', function() {
+            const maxInput = document.getElementById('year-max-input');
+            if (parseInt(this.value) > parseInt(maxInput.value)) {
+                this.value = maxInput.value;
+            }
+            document.getElementById('year-min-label').textContent = this.value;
+            updateSliderTrack();
+        });
+
+        document.getElementById('year-max-input').addEventListener('input', function() {
+            const minInput = document.getElementById('year-min-input');
+            if (parseInt(this.value) < parseInt(minInput.value)) {
+                this.value = minInput.value;
+            }
+            document.getElementById('year-max-label').textContent = this.value;
+            updateSliderTrack();
+        });
+
+        // ========== 从 URL 恢复筛选状态 ==========
+        function restoreFromURL() {
+            const params = getURLParams();
+            if (params.keyword) document.getElementById('filter-keyword').value = params.keyword;
+            if (params.genre) setGenreTagActive(params.genre);
+            if (params.year) {
+                // 旧格式单年份兼容
+            }
+            const urlYearMin = params.year_min || '';
+            const urlYearMax = params.year_max || '';
+            if (urlYearMin) {
+                document.getElementById('year-min-input').value = urlYearMin;
+                document.getElementById('year-min-label').textContent = urlYearMin;
+            }
+            if (urlYearMax) {
+                document.getElementById('year-max-input').value = urlYearMax;
+                document.getElementById('year-max-label').textContent = urlYearMax;
+            }
+            if (urlYearMin || urlYearMax) updateSliderTrack();
+            if (params.min_rating && params.min_rating !== '0') document.getElementById('filter-min-rating').value = params.min_rating;
+
+            // 如果有任何筛选条件，执行搜索
+            if (params.keyword || params.genre || params.year || (params.min_rating && params.min_rating !== '0')) {
+                applyFilters(parseInt(params.page) || 1);
+            }
+        }
+
+        // ========== 回车搜索 ==========
+        document.getElementById('filter-keyword').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') applyFilters(1);
+        });
+
+        // ========== 页面初始化 ==========
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFilterMeta();
+            initUserButtons();
+            renderRecent();
+            restoreFromURL();
+        });
+    </script>
+</body>
+</html>
